@@ -1,0 +1,50 @@
+// ============================================================
+//  AQUÍ ESTÁN LAS FRASES. Para añadir una, copia una línea y cámbiala.
+//
+//  texto:   la frase tal cual
+//  autor:   quién la dijo. Si hay varias respuestas válidas, usa una lista:
+//           autor: ["Héctor", "Candela"]
+//  enJuego: pon false para que salga en la lista pero NO en el juego
+//  nota:    comentario que aparece tras responder (solo si hay una única
+//           respuesta válida)
+//  opciones: (opcional) lista fija de 4 respuestas, si no quieres que se
+//           generen solas
+// ============================================================
+
+const NOMBRE_GRUPO = "Frases del grupo";
+
+// Opciones falsas habituales del juego
+const GRUPO = ["Candela", "Adriana", "Tyra", "Héctor"];
+
+// Opciones falsas que salen solo de vez en cuando
+const OCASIONALES = ["Ángel", "Julián"];
+
+// Probabilidad (de 0 a 1) de que una pregunta incluya una opción ocasional
+const PROB_OCASIONAL = 0.3;
+
+// Cuántas frases tiene cada partida
+const RONDAS = 10;
+
+const FRASES = [
+  { texto: "Oh, estás haciendo magia", autor: "Un meme de TikTok", nota: "Era un meme de TikTok." },
+  { texto: "Julián mogged", autor: "Candela" },
+  { texto: "Monjo mi casita", autor: "Héctor" },
+  { texto: "Yo no sé de política", autor: "Candela" },
+  { texto: "Dedos en casa de Héctor", enJuego: false },
+  { texto: "67!!!!!!", autor: "Ángel" },
+  { texto: "Tema Isabel", autor: "Candela" },
+  { texto: "Julián PP", autor: "Candela" },
+  { texto: "¿Qué opináis de Dios?", autor: "Una pareja del parque patos", nota: "Nos lo preguntó una pareja en el parque patos." },
+  { texto: "Dopaminia y Hepotirmio", autor: "Héctor" },
+  { texto: "FP de moggeo", autor: "Candela" },
+  { texto: "Ángel García te amo 4x", autor: "Tyra" },
+  { texto: "We love Trump", autor: ["Nicki Minaj", "Héctor"] },
+  { texto: "Henry Jarrison 1996", autor: "Adriana" },
+  { texto: "FP de dejar en visto a Candela", autor: "Candela" },
+  { texto: "Por paloma mensajera", enJuego: false },
+  { texto: "Objetivo twink del PP", autor: ["Héctor", "Candela"] },
+  { texto: "Objetivo Paulo (derogar la ley trans)", autor: ["Héctor", "Candela"] },
+  { texto: "Héctorfolo de pan", autor: "Candela" },
+  { texto: "Ya, pero porfi, dame papel", autor: "Candela" },
+  { texto: "Candela de clase", autor: ["Héctor", "Adriana"] },
+];

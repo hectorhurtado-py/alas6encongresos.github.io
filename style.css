@@ -1,0 +1,112 @@
+:root {
+  --fondo: #ece8fe;
+  --tinta: #1c1a33;
+  --azul: #3b3ff0;
+  --rosa: #ff9ac1;
+  --amarillo: #ffe14d;
+  --blanco: #ffffff;
+  --acierto: #b4eecb;
+  --fallo: #ffc2c2;
+  --titulos: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --texto: "DM Sans", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--tinta);
+  font: 400 1.05rem/1.5 var(--texto);
+}
+
+header, main { max-width: 52rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 2.5rem; }
+
+h1 {
+  margin: 0 0 .5rem;
+  font: 800 clamp(2.6rem, 9vw, 5rem)/.95 var(--titulos);
+  letter-spacing: -.03em;
+}
+header p { margin: 0 0 1.5rem; max-width: 34rem; }
+
+nav { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; }
+nav button {
+  font: 700 1rem var(--texto);
+  color: var(--tinta);
+  background: transparent;
+  border: 2px solid var(--tinta);
+  border-radius: 99px;
+  padding: .5rem 1.1rem;
+  cursor: pointer;
+}
+nav button[aria-selected="true"] { background: var(--tinta); color: var(--blanco); }
+
+button:focus-visible { outline: 3px solid var(--azul); outline-offset: 3px; }
+
+.boton {
+  font: 700 1rem var(--texto);
+  color: var(--blanco);
+  background: var(--azul);
+  border: 0;
+  border-radius: 99px;
+  padding: .7rem 1.4rem;
+  cursor: pointer;
+}
+.boton:hover { background: #2a2ec4; }
+
+/* Burbujas de chat */
+.burbuja {
+  margin: 0;
+  padding: .8rem 1.1rem;
+  border: 2px solid var(--tinta);
+  border-radius: 1.2rem 1.2rem 1.2rem .25rem;
+  background: var(--blanco);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.burbuja.grande {
+  margin-top: 1rem;
+  padding: 1.4rem 1.6rem;
+  font: 800 clamp(1.6rem, 5vw, 2.6rem)/1.1 var(--titulos);
+  background: var(--amarillo);
+}
+
+#lista { list-style: none; margin: 2rem 0 4rem; padding: 0; display: flex; flex-wrap: wrap; gap: .9rem; }
+#lista li { transform: rotate(-.8deg); }
+#lista li:nth-child(even) { transform: rotate(.8deg); }
+#lista li:nth-child(4n+1) .burbuja { background: var(--blanco); }
+#lista li:nth-child(4n+2) .burbuja { background: var(--azul); color: var(--blanco); }
+#lista li:nth-child(4n+3) .burbuja { background: var(--rosa); }
+#lista li:nth-child(4n) .burbuja { background: var(--amarillo); }
+
+/* Juego */
+#juego { padding-bottom: 4rem; }
+.progreso { display: flex; justify-content: space-between; margin: 0 0 .5rem; font-weight: 700; }
+.barra { height: .6rem; background: var(--blanco); border: 2px solid var(--tinta); border-radius: 99px; overflow: hidden; margin-bottom: 1.5rem; }
+.barra div { height: 100%; background: var(--azul); }
+#juego .burbuja.grande { margin: 0 0 1.5rem; background: var(--blanco); }
+
+.opciones { display: grid; gap: .7rem; grid-template-columns: 1fr; }
+@media (min-width: 40rem) { .opciones { grid-template-columns: 1fr 1fr; } }
+.opciones button {
+  font: 700 1.05rem var(--texto);
+  color: var(--tinta);
+  text-align: left;
+  background: var(--blanco);
+  border: 2px solid var(--tinta);
+  border-radius: .9rem;
+  padding: .9rem 1.1rem;
+  cursor: pointer;
+}
+.opciones button:not(:disabled):hover { background: var(--amarillo); }
+.opciones button:disabled { cursor: default; }
+.opciones button.ok { background: var(--acierto); }
+.opciones button.mal { background: var(--fallo); }
+
+.nota { margin: 1.2rem 0 0; font-weight: 500; }
+#juego .boton { margin-top: 1.2rem; }
+.final { text-align: center; padding: 2rem 0; }
+.final .puntos { font: 800 clamp(4rem, 18vw, 8rem)/1 var(--titulos); margin: 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

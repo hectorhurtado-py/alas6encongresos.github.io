@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Frases del grupo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1 id="titulo">Frases del grupo</h1>
+    <p>Todo lo que se ha dicho por aquí. A ver si te acuerdas de quién lo dijo.</p>
+    <nav role="tablist" aria-label="Secciones">
+      <button role="tab" id="tab-frases" aria-selected="true">Todas las frases</button>
+      <button role="tab" id="tab-juego" aria-selected="false">¿Quién dijo esto?</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="frases" role="tabpanel" aria-labelledby="tab-frases">
+      <button id="btn-azar" class="boton">Frase aleatoria</button>
+      <p id="azar" class="burbuja grande" aria-live="polite" hidden></p>
+      <ul id="lista"></ul>
+    </section>
+
+    <section id="juego" role="tabpanel" aria-labelledby="tab-juego" hidden></section>
+  </main>
+
+  <script src="frases.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
