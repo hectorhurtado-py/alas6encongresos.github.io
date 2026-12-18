@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function el(tag, clase, texto) {
   const e = document.createElement(tag);
@@ -16,7 +17,48 @@ function mezclar(lista) {
   return a;
 }
 
+const elegir = (lista) => lista[Math.floor(Math.random() * lista.length)];
 const comillas = (t) => `“${t}”`;
+
+/* ---------- Efectos ---------- */
+function anima(e, frames, ms = 350) {
+  if (!quieto) e.animate(frames, { duration: ms, easing: "ease-out" });
+}
+
+const POP = [{ transform: "scale(1)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }];
+const SACUDIDA = [0, -10, 10, -8, 8, -4, 0].map((x) => ({ transform: `translateX(${x}px)` }));
+
+function destello(color) {
+  if (quieto) return;
+  const d = el("div", "destello");
+  d.style.background = color;
+  document.body.append(d);
+  d.animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 450 }).onfinish = () => d.remove();
+}
+
+function confeti(origen, cantidad = 24) {
+  if (quieto) return;
+  const r = origen.getBoundingClientRect();
+  const colores = ["#3b3ff0", "#ff9ac1", "#ffe14d", "#5ce08f"];
+  for (let i = 0; i < cantidad; i++) {
+    const c = el("span", "confeti");
+    c.style.left = r.left + r.width / 2 + "px";
+    c.style.top = r.top + r.height / 2 + "px";
+    c.style.background = colores[i % 4];
+    document.body.append(c);
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 70 + Math.random() * 120;
+    c.animate(
+      [
+        { transform: "translate(0,0) rotate(0)", opacity: 1 },
+        { transform: `translate(${Math.cos(ang) * dist}px, ${Math.sin(ang) * dist + 70}px) rotate(${Math.random() * 540}deg)`, opacity: 0 },
+      ],
+      { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.2,.7,.3,1)" }
+    ).onfinish = () => c.remove();
+  }
+}
+
+const vibrar = (patron) => navigator.vibrate && navigator.vibrate(patron);
 
 document.title = NOMBRE_GRUPO;
 $("#titulo").textContent = NOMBRE_GRUPO;
@@ -41,18 +83,21 @@ FRASES.forEach((f) => {
 });
 
 $("#btn-azar").onclick = () => {
-  const f = FRASES[Math.floor(Math.random() * FRASES.length)];
   const caja = $("#azar");
   caja.hidden = false;
-  caja.textContent = comillas(f.texto);
+  caja.textContent = comillas(elegir(FRASES).texto);
+  anima(caja, [{ transform: "scale(.9)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 250);
 };
 
 /* ---------- Juego: ¿quién dijo esto? ---------- */
 let partida = null;
 
+const ACIERTOS = ["¡Correcto!", "¡Eso es!", "¡Bien!", "¡Crack!"];
+const FALLOS = ["Uy, no era", "Fallaste", "Nope", "Casi"];
+
 function empezar() {
-  const frases = mezclar(FRASES.filter((f) => f.enJuego !== false)).slice(0, RONDAS);
-  partida = { frases, i: 0, puntos: 0 };
+  const frases = mezclar(FRASES.filter((f) => f.enJuego !== false)).slice(0, RONDAS || undefined);
+  partida = { frases, i: 0, puntos: 0, racha: 0 };
   pregunta();
 }
 
@@ -68,6 +113,11 @@ function opcionesDe(f, validas) {
   return mezclar(validas.concat(falsas));
 }
 
+function marcar(boton, bien) {
+  boton.classList.add(bien ? "ok" : "mal");
+  boton.textContent = boton.dataset.nombre + (bien ? " ✓" : " ✗");
+}
+
 function pregunta() {
   const p = partida;
   const f = p.frases[p.i];
@@ -75,8 +125,10 @@ function pregunta() {
   const caja = $("#juego");
   caja.replaceChildren();
 
+  const textoAciertos = () => `Aciertos: ${p.puntos}` + (p.racha >= 2 ? `  🔥 ${p.racha}` : "");
+  const contador = el("span", "", textoAciertos());
   const progreso = el("p", "progreso");
-  progreso.append(el("span", "", `Frase ${p.i + 1} de ${p.frases.length}`), el("span", "", `Aciertos: ${p.puntos}`));
+  progreso.append(el("span", "", `Frase ${p.i + 1} de ${p.frases.length}`), contador);
   const barra = el("div", "barra");
   const relleno = el("div");
   relleno.style.width = (p.i / p.frases.length) * 100 + "%";
@@ -89,33 +141,52 @@ function pregunta() {
 
   const botones = opcionesDe(f, validas).map((nombre) => {
     const b = el("button", "", nombre);
+    b.dataset.nombre = nombre;
     b.onclick = () => {
       const acierto = validas.includes(nombre);
       botones.forEach((x) => (x.disabled = true));
+
       if (acierto) {
-        b.classList.add("ok");
-        b.textContent = nombre + " ✓";
         p.puntos++;
+        p.racha++;
+        marcar(b, true);
+        anima(b, POP);
+        confeti(b);
+        destello("#5ce08f");
+        vibrar(30);
       } else {
-        b.classList.add("mal");
-        b.textContent = nombre + " ✗";
+        p.racha = 0;
+        marcar(b, false);
+        anima(b, SACUDIDA, 400);
+        anima(frase, SACUDIDA, 400);
         const bien = botones.find((x) => x.dataset.nombre === validas[0]);
-        bien.classList.add("ok");
-        bien.textContent = validas[0] + " ✓";
+        if (bien) { marcar(bien, true); anima(bien, POP, 500); }
+        destello("#ff5c5c");
+        vibrar([60, 40, 60]);
       }
-      if (f.nota && validas.length === 1) aviso.append(el("p", "nota", f.nota));
+      contador.textContent = textoAciertos();
+      anima(contador, POP);
+
+      const panel = el("div", "resultado " + (acierto ? "ok" : "mal"));
+      const textos = el("div", "textos");
+      const titulo = elegir(acierto ? ACIERTOS : FALLOS) + (acierto && p.racha >= 3 ? ` Racha de ${p.racha}` : "");
+      textos.append(el("strong", "", titulo));
+      if (f.nota && validas.length === 1) textos.append(el("p", "nota", f.nota));
       const ultima = p.i === p.frases.length - 1;
       const sig = el("button", "boton", ultima ? "Ver resultado" : "Siguiente");
       sig.onclick = () => { p.i++; ultima ? fin() : pregunta(); };
-      aviso.append(sig);
-      sig.focus();
+      panel.append(textos, sig);
+      aviso.append(panel);
+      anima(panel, [{ transform: "translateY(100%)" }, { transform: "translateY(0)" }], 250);
+      sig.focus({ preventScroll: true });
     };
-    b.dataset.nombre = nombre;
     opciones.append(b);
     return b;
   });
 
   caja.append(progreso, barra, frase, opciones, aviso);
+  anima(frase, [{ transform: "scale(.92)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 250);
+  window.scrollTo({ top: 0 });
 }
 
 function fin() {
@@ -129,10 +200,17 @@ function fin() {
   const caja = $("#juego");
   caja.replaceChildren();
   const final = el("div", "final");
+  const puntos = el("p", "puntos", `${p.puntos}/${p.frases.length}`);
   const otra = el("button", "boton", "Jugar otra vez");
   otra.onclick = empezar;
-  final.append(el("p", "puntos", `${p.puntos}/${p.frases.length}`), el("p", "", mensaje), otra);
+  final.append(puntos, el("p", "", mensaje), otra);
   caja.append(final);
+  anima(puntos, [{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.15)", opacity: 1 }, { transform: "scale(1)" }], 600);
+  if (r >= 0.7) {
+    confeti(puntos, 50);
+    setTimeout(() => confeti(puntos, 40), 250);
+  }
+  window.scrollTo({ top: 0 });
 }
 
 if (location.hash === "#juego") mostrar("juego");

@@ -22,8 +22,8 @@ const OCASIONALES = ["Ángel", "Julián"];
 // Probabilidad (de 0 a 1) de que una pregunta incluya una opción ocasional
 const PROB_OCASIONAL = 0.3;
 
-// Cuántas frases tiene cada partida
-const RONDAS = 10;
+// Cuántas frases tiene cada partida (0 = todas las del juego)
+const RONDAS = 0;
 
 const FRASES = [
   { texto: "Oh, estás haciendo magia", autor: "Un meme de TikTok", nota: "Era un meme de TikTok." },
