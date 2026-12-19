@@ -326,3 +326,28 @@ nav button.bloqueado .candado { display: inline-block; }
   .rc-burbujas { gap: .35rem; }
   .rc-burbujas .burbuja { padding: .5rem .9rem; font-size: 1.05rem; }
 }
+
+/* Recap: puntos suspensivos y gráfico de horas */
+.punto { display: inline-block; }
+
+.rc-grafico { width: 100%; }
+.rc-barrash { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; align-items: end; height: clamp(9rem, 34vh, 17rem); border-bottom: 2px solid currentColor; }
+.rc-b { position: relative; display: block; min-width: 0; transform-origin: bottom; }
+.rc-b::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .28; border-radius: 4px 4px 0 0; }
+.rc-b.pico::before { opacity: 1; }
+.rc-ejeh { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; margin-top: .35rem; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rc-ejeh span { justify-self: center; white-space: nowrap; }
+
+.rc-leyenda { list-style: none; margin: .2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
+.rc-leyenda strong { font: 800 1.25rem/1.1 var(--titulos); margin-right: .45rem; }
+.rc-leyenda span { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .85; }
+.rc-leyenda li { display: flex; align-items: baseline; }
+
+@media (max-height: 520px) {
+  .rc-barrash { height: clamp(4rem, 30vh, 8rem); }
+  .rc-leyenda strong { font-size: 1.05rem; }
+  .rc-leyenda { gap: .2rem 1.2rem; }
+}
+
+.rc-grande.enorme { font-size: clamp(5rem, 31vw, 9.5rem); line-height: .9; }
+@media (max-height: 520px) { .rc-grande.enorme { font-size: clamp(3.4rem, 32vh, 6rem); } }

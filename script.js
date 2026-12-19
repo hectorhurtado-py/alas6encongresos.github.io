@@ -411,9 +411,24 @@ function coreografia(d, p) {
     if (d.puesto === 1 && primera) {
       entra(primera.querySelector("strong"), { transform: "scale(.3) rotate(-6deg)", opacity: 0 }, 700, 900, EFECTOS.pop.curva);
       cita(() => { anima(primera.querySelector("strong"), POP, 400); vibrar([40, 30, 40]); }, 1600);
-      cita(() => confeti(primera, 70, COLORES_CLAROS), 1300);
-      cita(() => confeti(primera, 50, COLORES_CLAROS), 1650);
+      if (d.confeti !== false) cita(() => confeti(primera, 70, COLORES_CLAROS), 1300);
+      if (d.confeti !== false) cita(() => confeti(primera, 50, COLORES_CLAROS), 1650);
     }
+  }
+  if (p.gEl && d.puntos) {
+    [...p.gEl.querySelectorAll(".punto")].forEach((pt, i) => {
+      entra(pt, { transform: "translateY(60%) scale(.3)", opacity: 0 }, 350, fin + 250 + i * 550, EFECTOS.pop.curva);
+      cita(() => vibrar(15), fin + 250 + i * 550);
+    });
+    fin += 250 + 3 * 550;
+  }
+  if (p.cEl) {
+    const barras = [...p.cEl.querySelectorAll(".rc-b")];
+    barras.forEach((b, i) => entra(b, { transform: "scaleY(0)" }, 550, 200 + i * 45, "cubic-bezier(.2,.8,.2,1)"));
+    const t = 200 + (barras.length - 1) * 45 + 550;
+    [...p.cEl.leyenda.querySelectorAll("li")].forEach((li, i) => entra(li, { transform: "translateY(14px)", opacity: 0 }, 400, t + i * 200));
+    cita(() => barras.filter((b) => b.classList.contains("pico")).forEach((b) => anima(b, [{ filter: "brightness(1)" }, { filter: "brightness(1.5)" }, { filter: "brightness(1)" }], 500)), t);
+    fin = t + 600;
   }
   if (p.nEl) entra(p.nEl, { transform: "translateY(14px)", opacity: 0 }, 500, fin - 100);
   if (d.efecto === "golpe" && p.gEl) cita(() => { anima(p.gEl, SACUDIDA, 400); vibrar([40, 30, 40]); }, fin);
@@ -440,7 +455,32 @@ function verRecap() {
   const grande = d.maldicion
     ? (MALDICIONES.find((m) => m.nombre === d.maldicion) || {}).maldicion
     : d.grande;
-  if (grande) items.push((p.gEl = conTexto("p", "rc-grande" + (grande.length > 40 ? " larga" : ""), grande, true)));
+  if (grande) items.push((p.gEl = conTexto("p", "rc-grande" + (grande.length > 40 ? " larga" : "") + (d.enorme ? " enorme" : ""), grande, true)));
+  if (d.puntos && p.gEl) {
+    for (let k = 0; k < 3; k++) p.gEl.append(el("span", "punto", "."));
+  }
+  if (d.grafico === "horas") {
+    const max = Math.max(...d.horas);
+    const caja = el("div", "rc-grafico");
+    const barras = el("div", "rc-barrash");
+    d.horas.forEach((n, h) => {
+      const b = el("i", "rc-b" + (d.picos.includes(h) ? " pico" : ""));
+      b.style.height = Math.max((n / max) * 100, 1.5) + "%";
+      b.title = `${String(h).padStart(2, "0")}:00, ${miles(n)} mensajes`;
+      barras.append(b);
+    });
+    const eje = el("div", "rc-ejeh");
+    d.horas.forEach((_, h) => eje.append(el("span", "", h % 6 === 0 ? String(h).padStart(2, "0") : "")));
+    const ley = el("ul", "rc-leyenda");
+    d.picos.forEach((h) => {
+      const li = el("li");
+      li.append(el("strong", "", String(h).padStart(2, "0") + ":00"), el("span", "", `${miles(d.horas[h])} mensajes`));
+      ley.append(li);
+    });
+    caja.append(barras, eje);
+    items.push((p.cEl = caja), ley);
+    p.cEl.leyenda = ley;
+  }
   if (d.contador != null) items.push((p.gEl = el("p", "rc-grande num", miles(quieto ? d.contador : 0))));
   if (d.ranking) {
     const max = Math.max(...d.ranking.map((r) => r[1]));
