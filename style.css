@@ -351,3 +351,18 @@ nav button.bloqueado .candado { display: inline-block; }
 
 .rc-grande.enorme { font-size: clamp(5rem, 31vw, 9.5rem); line-height: .9; }
 @media (max-height: 520px) { .rc-grande.enorme { font-size: clamp(3.4rem, 32vh, 6rem); } }
+
+/* Recap: chat de los primeros mensajes */
+.rc-chat { gap: .7rem; }
+.rc-chat li { display: flex; flex-direction: column; max-width: 88%; }
+.rc-chat li.der { align-self: flex-end; align-items: flex-end; }
+.rc-quien { margin: 0 .5rem .15rem; font-size: .8rem; font-weight: 800; opacity: .85; }
+.rc-burbujas.rc-chat li:nth-child(n) .burbuja { padding: .6rem 1rem; font: 600 clamp(1.05rem, 5vw, 1.4rem)/1.2 var(--texto); background: var(--fondo-c, var(--blanco)); color: var(--texto-c, var(--tinta)); border-color: var(--borde-c, var(--tinta)); }
+.rc-chat li.der .burbuja { border-radius: 1.2rem 1.2rem .25rem 1.2rem; }
+@media (max-height: 520px) {
+  .rc-chat { gap: .3rem; }
+  .rc-chat li { flex-direction: row; align-items: baseline; gap: .5rem; max-width: 100%; }
+  .rc-chat li.der { align-self: flex-end; flex-direction: row-reverse; }
+  .rc-quien { margin: 0; }
+  .rc-burbujas.rc-chat li:nth-child(n) .burbuja { padding: .3rem .8rem; font-size: 1rem; }
+}

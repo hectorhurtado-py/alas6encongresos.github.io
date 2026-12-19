@@ -415,6 +415,13 @@ function coreografia(d, p) {
       if (d.confeti !== false) cita(() => confeti(primera, 50, COLORES_CLAROS), 1650);
     }
   }
+  if (p.hEl) {
+    [...p.hEl.children].forEach((li, i) => {
+      entra(li, { transform: "translateY(24px) scale(.92)", opacity: 0 }, 380, 250 + i * 650, EFECTOS.pop.curva);
+      cita(() => vibrar(10), 250 + i * 650);
+    });
+    fin = 250 + (p.hEl.children.length - 1) * 650 + 380;
+  }
   if (p.gEl && d.puntos) {
     [...p.gEl.querySelectorAll(".punto")].forEach((pt, i) => {
       entra(pt, { transform: "translateY(60%) scale(.3)", opacity: 0 }, 350, fin + 250 + i * 550, EFECTOS.pop.curva);
@@ -500,6 +507,17 @@ function verRecap() {
       ul.append(li);
     });
     items.push((p.rEl = ul));
+  }
+  if (d.chat) {
+    const ul = el("ul", "rc-burbujas rc-chat");
+    const primero = d.chat[0][0];
+    d.chat.forEach(([nombre, texto]) => {
+      const m = MALDICIONES.find((x) => x.nombre === nombre);
+      const li = el("li", (m ? "c-" + m.color : "") + (nombre === primero ? "" : " der"));
+      li.append(el("span", "rc-quien", nombre), el("p", "burbuja", texto));
+      ul.append(li);
+    });
+    items.push((p.hEl = ul));
   }
   if (d.frases) {
     const ul = el("ul", "rc-burbujas");

@@ -49,6 +49,7 @@ const TOP_MENSAJES = [["Candela", 7580], ["Héctor", 3919], ["Tyra", 2322], ["Ju
 //  ranking:   lista de [nombre, mensajes]; con "total" calcula el porcentaje de cada uno
 //  unidad:    texto tras el número si no hay "total" (por ejemplo "veces")
 //  enorme:    true para que el texto grande ocupe casi todo el ancho (para un dato corto)
+//  chat:      lista de [nombre, mensaje] que salen como un chat, uno a uno
 //  puntos:    true para que aparezcan tres puntos suspensivos, uno a uno, tras el texto grande
 //  grafico:   "horas" dibuja el gráfico de mensajes por hora (con "horas" y "picos")
 //  confeti:   false evita el confeti del primer puesto en un ranking
@@ -61,6 +62,8 @@ const TOP_MENSAJES = [["Candela", 7580], ["Héctor", 3919], ["Tyra", 2322], ["Ju
 // ============================================================
 const RECAP = [
   { grande: "Recap 2026", efecto: "pop", confeti: true, color: "azul" },
+  { titulo: "Todo empezó el:", grande: "25 de abril de 2025", nota: "Julián creó el grupo “Hurtado te va a dar cáncer”", efecto: "subir", color: "tinta" },
+  { titulo: "Los primeros mensajes:", chat: [["Candela", "Hola Hurtado"], ["Héctor", "Que"], ["Héctor", "Cual es el propósito de este grupo"], ["Héctor", "Alguien queda esta tarde?"], ["Candela", "Yo"]], color: "verde" },
   { titulo: "Frase del año", grande: "“Ángel García te amo x4”", nota: "Cuando *Tyra* se encontró a Ángel García en halloween y le dijo “te amo” 4 veces.", efecto: "subir", confeti: true, color: "amarillo" },
   { titulo: "La más habladora:", grande: "*Candela*", nota: "(la que más frases ha inventado)", efecto: "pop", confeti: true, color: "rosa" },
   { titulo: "Mensajes en el grupo:", contador: TOTAL_MENSAJES, confeti: true, color: "azul" },
