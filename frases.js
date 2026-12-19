@@ -51,6 +51,7 @@ const FRASES = [
   { texto: "¿¿Es real??", autor: ["Julián", "Héctor"] },
   { texto: "Referencia", autor: "Héctor" },
   { texto: "te corto la tijera", autor: "Adriana" },
+  { texto: "pues eso, bueno, ¿qué te iba a decir? No sé, pues eso", autor: "Candela" },
 ];
 
 // ============================================================
