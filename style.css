@@ -555,3 +555,18 @@ nav button.bloqueado .candado { display: inline-block; }
   .rc-acciones { margin-top: .3rem; }
   .rc-icono { width: 2.4rem; height: 2.4rem; }
 }
+
+/* Código para ver el recap */
+.rc-codigo { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: 1.25rem; background: rgba(28, 26, 51, .6); }
+.rc-codigo-caja { width: min(100%, 22rem); display: grid; gap: .8rem; padding: 1.3rem 1.3rem 1.2rem; background: var(--blanco); border: 2px solid var(--tinta); border-radius: 1.2rem; }
+.rc-codigo-caja h2 { margin: 0; font: 800 1.5rem/1.1 var(--titulos); letter-spacing: -.01em; }
+.rc-codigo-caja input {
+  width: 100%; min-height: 3.2rem; padding: .4rem .9rem;
+  font: 700 1.3rem var(--texto); letter-spacing: .15em; text-transform: uppercase; text-align: center;
+  color: var(--tinta); background: var(--fondo); border: 2px solid var(--tinta); border-radius: .9rem;
+}
+.rc-codigo-caja input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 500; opacity: .5; }
+.rc-codigo-msg { min-height: 1.3rem; margin: -.2rem 0 0; font-weight: 700; color: #a3123a; }
+.rc-codigo-botones { display: flex; gap: .6rem; justify-content: flex-end; }
+.rc-codigo-cancelar { min-height: 3rem; padding: .5rem 1rem; font: 700 1rem var(--texto); color: var(--tinta); background: none; border: 2px solid var(--tinta); border-radius: 99px; cursor: pointer; }
+@media (max-height: 520px) { .rc-codigo { align-items: start; padding-top: .6rem; } .rc-codigo-caja { gap: .4rem; padding: .8rem 1rem; } }

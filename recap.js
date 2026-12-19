@@ -2,6 +2,10 @@
 // (+01:00 en invierno, +02:00 en verano). Borra la línea para quitar el candado.
 const RECAP_DESBLOQUEO = "2026-12-19T19:00:00+01:00";
 
+// Código para ver el recap: cada móvil lo pone una vez y se queda guardado.
+// Va dentro de la web, así que solo aparta a los curiosos. Borra la línea para quitarlo.
+const RECAP_CODIGO = "RECAP26";
+
 // Mensajes totales del grupo (los porcentajes se calculan sobre este número)
 const TOTAL_MENSAJES = 16346;
 

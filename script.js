@@ -584,6 +584,7 @@ function verRecap() {
 
 function abrirRecap() {
   if (recapBloqueado()) return avisarBloqueo();
+  if (!recapConAcceso()) return pedirCodigoRecap();
   recapI = 0;
   recapDir = 1;
   recapPausa = quieto; // con "reducir movimiento" no avanza solo, pero se puede activar
@@ -620,6 +621,72 @@ function irRecap(paso, auto) {
   recapI = n;
   if (!auto) vibrar(12);
   verRecap();
+}
+
+/* ---------- Código para ver el recap ---------- */
+// Se pide una sola vez por móvil. El modo desarrollador no lo necesita.
+const recapConAcceso = () => typeof RECAP_CODIGO !== "string" || devActivo() || leerLocal("recap_ok") === "1";
+
+function pedirCodigoRecap() {
+  if ($(".rc-codigo")) return;
+  const capa = el("div", "rc-codigo");
+  const caja = el("form", "rc-codigo-caja");
+  caja.setAttribute("role", "dialog");
+  caja.setAttribute("aria-modal", "true");
+  caja.setAttribute("aria-label", "Código del recap");
+  const titulo = el("h2", "", "Código del recap");
+  const campo = el("input");
+  campo.type = "text";
+  campo.autocomplete = "off";
+  campo.autocapitalize = "characters";
+  campo.spellcheck = false;
+  campo.maxLength = 20;
+  campo.placeholder = "Código";
+  campo.setAttribute("aria-label", "Código del recap");
+  const msg = el("p", "rc-codigo-msg");
+  msg.setAttribute("role", "status");
+  const fila = el("div", "rc-codigo-botones");
+  const entrar = el("button", "boton", "Entrar");
+  entrar.type = "submit";
+  const cancelar = el("button", "rc-codigo-cancelar", "Cancelar");
+  cancelar.type = "button";
+  fila.append(cancelar, entrar);
+  caja.append(titulo, campo, msg, fila);
+  capa.append(caja);
+
+  const cerrar = () => {
+    capa.remove();
+    $("header").inert = false;
+    $("main").inert = false;
+    $("#pie").inert = false;
+    $("#btn-recap").focus({ preventScroll: true });
+  };
+  cancelar.onclick = cerrar;
+  capa.addEventListener("keydown", (e) => { if (e.key === "Escape") cerrar(); });
+  capa.addEventListener("click", (e) => { if (e.target === capa) cerrar(); });
+  caja.onsubmit = (e) => {
+    e.preventDefault();
+    if (campo.value.trim().toUpperCase() === RECAP_CODIGO.toUpperCase()) {
+      try { localStorage.setItem("recap_ok", "1"); } catch (err) { /* sin almacenamiento: lo pedirá otra vez */ }
+      capa.remove();
+      $("header").inert = false;
+      $("main").inert = false;
+      $("#pie").inert = false;
+      abrirRecap();
+    } else {
+      msg.textContent = "Código incorrecto";
+      campo.value = "";
+      anima(caja, SACUDIDA, 350);
+      vibrar([30, 40, 30]);
+      campo.focus();
+    }
+  };
+  $("header").inert = true;
+  $("main").inert = true;
+  $("#pie").inert = true;
+  document.body.append(capa);
+  anima(caja, [{ opacity: 0, transform: "translateY(16px) scale(.97)" }, { opacity: 1, transform: "none" }], 220);
+  campo.focus();
 }
 
 /* ---------- Avance automático ---------- */

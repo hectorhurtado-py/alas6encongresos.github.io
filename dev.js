@@ -136,6 +136,7 @@ function pintarPanel() {
   r.fila("Se desbloquea", fmtMadrid.format(new Date(desbloqueo)) + " (Madrid)");
   r.fila("Para los demás", bloqueadoParaTodos ? `Bloqueado, faltan ${faltaTexto(desbloqueo - Date.now())}` : "Desbloqueado");
   r.fila("Para ti ahora", devActivo() ? "Desbloqueado por el modo desarrollador" : bloqueadoParaTodos ? "Bloqueado (vista normal)" : "Desbloqueado");
+  r.fila("Código del recap", typeof RECAP_CODIGO === "string" ? `${RECAP_CODIGO} (${leerLocal("recap_ok") === "1" ? "ya introducido en este móvil" : "aún no introducido aquí"})` : "desactivado");
   r.fila("Diapositivas", RECAP.length);
   const posServidor = dev.informe.length;
   r.s.append(botones([
@@ -261,7 +262,7 @@ async function copiarInforme(boton) {
 
 function borrarLocales(boton) {
   try {
-    Object.keys(localStorage).filter((k) => k.startsWith("semanal_")).forEach((k) => localStorage.removeItem(k));
+    Object.keys(localStorage).filter((k) => k.startsWith("semanal_") || k === "recap_ok").forEach((k) => localStorage.removeItem(k));
   } catch (e) { /* sin almacenamiento */ }
   sem.quien = null;
   sem.elegidos = {};
