@@ -472,3 +472,56 @@ nav button.bloqueado .candado { display: inline-block; }
 .sm-prev summary { display: grid; gap: .1rem; padding: .8rem 0; cursor: pointer; font-weight: 700; }
 .sm-prev summary small { font-weight: 500; opacity: .7; }
 .sm-prev .sm-resultados { margin-top: .5rem; }
+
+/* ---------- Pie y modo desarrollador ---------- */
+#pie { max-width: 52rem; margin: 1rem auto 0; padding: 0 max(1.25rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-bottom)); text-align: right; }
+.dev-enlace {
+  min-height: 2.75rem;
+  padding: .5rem .25rem;
+  font: 500 .75rem var(--texto);
+  color: var(--tinta);
+  opacity: .4;
+  background: none;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+  cursor: pointer;
+}
+.dev-enlace:hover, .dev-enlace:focus-visible, .dev-enlace[aria-expanded="true"] { opacity: .8; }
+
+.dev-form { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .4rem; margin: 0 0 .5rem; }
+.dev-form input {
+  width: 6.5rem;
+  min-height: 2.5rem;
+  padding: .3rem .7rem;
+  font: 500 1rem var(--texto);
+  color: var(--tinta);
+  background: var(--blanco);
+  border: 2px solid var(--tinta);
+  border-radius: .7rem;
+  letter-spacing: .2em;
+}
+.dev-msg { flex-basis: 100%; min-height: 1.1rem; font-size: .8rem; font-weight: 700; color: #a3123a; }
+
+.dev-boton {
+  min-height: 2.5rem;
+  padding: .3rem .9rem;
+  font: 700 .85rem var(--texto);
+  color: var(--tinta);
+  background: var(--blanco);
+  border: 2px solid var(--tinta);
+  border-radius: 99px;
+  cursor: pointer;
+}
+.dev-boton:active { transform: scale(.96); }
+@media (hover: hover) { .dev-boton:hover { background: var(--amarillo); } }
+
+.dev-panel { text-align: left; display: grid; gap: .75rem; margin-top: .25rem; padding: 1rem; background: var(--blanco); border: 2px solid var(--tinta); border-radius: 1.2rem; font-size: .88rem; }
+.dev-sec h3 { margin: 0 0 .4rem; font: 800 1rem/1.1 var(--titulos); }
+.dev-sec dl { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr; gap: .2rem .8rem; margin: 0 0 .5rem; }
+.dev-sec dt { opacity: .65; }
+.dev-sec dd { margin: 0; overflow-wrap: anywhere; font-weight: 500; }
+.dev-sec dd.dev-aviso { color: #a3123a; font-weight: 700; }
+@media (max-width: 30rem) { .dev-sec dl { grid-template-columns: 1fr; gap: 0; } .dev-sec dd { margin-bottom: .4rem; } }
+.dev-botones { display: flex; flex-wrap: wrap; gap: .4rem; }
+.dev-cargando { margin: 0; opacity: .6; }

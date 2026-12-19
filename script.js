@@ -548,6 +548,7 @@ function abrirRecap() {
   document.body.style.overflow = "hidden";
   $("header").inert = true;
   $("main").inert = true;
+  $("#pie").inert = true;
   anima($("#recap"), [{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "none" }], 300);
   verRecap();
   $("#rc-cerrar").focus({ preventScroll: true });
@@ -561,6 +562,7 @@ function cerrarRecap() {
   document.body.style.overflow = "";
   $("header").inert = false;
   $("main").inert = false;
+  $("#pie").inert = false;
   $("#btn-recap").focus({ preventScroll: true });
 }
 
@@ -587,7 +589,10 @@ document.addEventListener("keydown", (e) => {
 
 /* ---------- Candado del recap ---------- */
 const desbloqueo = typeof RECAP_DESBLOQUEO === "string" ? Date.parse(RECAP_DESBLOQUEO) : 0;
-const recapBloqueado = () => Date.now() < desbloqueo;
+const leerLocal = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+// Modo desarrollador (se activa con el código del pie de la página): salta el candado del recap
+const devActivo = () => leerLocal("dev") === "1" && leerLocal("dev_normal") !== "1";
+const recapBloqueado = () => !devActivo() && Date.now() < desbloqueo;
 let reloj = null;
 
 function avisarBloqueo() {
@@ -613,12 +618,18 @@ function actualizarCandado() {
   $("#c-s").textContent = dos(seg % 60);
 }
 
-if (recapBloqueado()) {
-  $("#btn-recap").classList.add("bloqueado");
-  $("#btn-recap").setAttribute("aria-disabled", "true");
-  $("#bloqueo").hidden = false;
-  actualizarCandado();
-  reloj = setInterval(actualizarCandado, 250);
+function aplicarBloqueoRecap() {
+  clearInterval(reloj);
+  const bloqueado = recapBloqueado();
+  const btn = $("#btn-recap");
+  btn.classList.toggle("bloqueado", bloqueado);
+  btn.setAttribute("aria-disabled", String(bloqueado));
+  $("#bloqueo").hidden = !bloqueado;
+  if (bloqueado) {
+    actualizarCandado();
+    reloj = setInterval(actualizarCandado, 250);
+  }
 }
+aplicarBloqueoRecap();
 
 if (location.hash === "#juego") mostrar("juego");

@@ -11,7 +11,7 @@
   <script>
     // VERSIÓN: cambia este número cada vez que subas archivos nuevos.
     // Así el navegador descarga las copias nuevas y nadie ve versiones antiguas.
-    var V = "11";
+    var V = "12";
     document.write('<link rel="stylesheet" href="style.css?v=' + V + '">');
   </script>
 </head>
@@ -54,6 +54,8 @@
     <section id="pregunta" role="tabpanel" aria-labelledby="tab-pregunta" hidden></section>
   </main>
 
+  <footer id="pie"></footer>
+
   <div id="recap" class="recap" role="dialog" aria-modal="true" aria-label="Recap 2026" hidden>
     <div class="rc-fondo" aria-hidden="true"><i></i><i></i><i></i></div>
     <div id="rc-barras" class="rc-barras"></div>
@@ -64,7 +66,7 @@
   </div>
 
   <script>
-    ["frases", "recap", "script", "semanal"].forEach(function (n) {
+    ["frases", "recap", "script", "semanal", "dev"].forEach(function (n) {
       document.write('<script src="' + n + '.js?v=' + V + '"><\/script>');
     });
   </script>
