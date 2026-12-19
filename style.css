@@ -571,3 +571,38 @@ nav button.bloqueado .candado { display: inline-block; }
 .rc-codigo-botones { display: flex; gap: .6rem; justify-content: flex-end; }
 .rc-codigo-cancelar { min-height: 3rem; padding: .5rem 1rem; font: 700 1rem var(--texto); color: var(--tinta); background: none; border: 2px solid var(--tinta); border-radius: 99px; cursor: pointer; }
 @media (max-height: 520px) { .rc-codigo { align-items: start; padding-top: .6rem; } .rc-codigo-caja { gap: .4rem; padding: .8rem 1rem; } .rc-codigo-aviso { font-size: .82rem; line-height: 1.25; } .rc-codigo-caja h2 { font-size: 1.2rem; } .rc-codigo-msg { min-height: .9rem; } }
+
+/* Gráfico de resultados de la pregunta semanal */
+.sm-grafico { margin: 1rem 0 1.25rem; padding: .2rem .7rem 1rem; border: 2px solid var(--tinta); border-radius: 1.2rem; background: var(--blanco); min-width: 0; }
+.sm-grafico .sm-h3 { margin: .9rem 0 .6rem; }
+.sm-tabla { width: 100%; border-collapse: separate; border-spacing: .18rem; table-layout: fixed; }
+.sm-tabla thead th { padding: 0 0 .2rem; font: 700 .78rem/1.1 var(--texto); text-align: center; overflow: hidden; }
+.sm-tabla th .largo { display: none; }
+.sm-tabla tbody th { padding: 0 .3rem 0 0; font: 500 .76rem/1.15 var(--texto); text-align: left; overflow-wrap: break-word; }
+.sm-tabla td { padding: 0; text-align: center; }
+.sm-tabla td:first-child { width: auto; }
+.sm-celda {
+  --i: .25;
+  display: grid; place-items: center; width: 100%; max-width: 3.6rem; margin: 0 auto; min-height: 2.15rem; border-radius: .65rem;
+  font: 800 1rem/1 var(--titulos); color: var(--tinta);
+  background: var(--azul); background: color-mix(in srgb, var(--azul) calc(var(--i) * 100%), transparent);
+}
+.sm-celda:not(.cero):not(.claro) { color: var(--blanco); }
+.sm-celda.cero { background: none; min-height: 2.15rem; position: relative; }
+.sm-celda.cero::after { content: ""; width: .35rem; height: .35rem; border-radius: 50%; background: rgba(28, 26, 51, .2); }
+.sm-celda.gana { box-shadow: 0 0 0 2.5px var(--tinta); }
+.sm-tabla thead th { width: 2.05rem; }
+.sm-tabla thead td { width: auto; }
+
+.sm-tabla.largas tbody th { font-size: .74rem; }
+.sm-nota { margin: .7rem 0 0; font-size: .85rem; opacity: .75; }
+@media (min-width: 40rem) {
+  .sm-tabla th .corto { display: none; }
+  .sm-tabla th .largo { display: inline; }
+  .sm-tabla { border-spacing: .3rem; }
+  .sm-grafico { padding: .2rem 1rem 1rem; }
+  .sm-tabla tbody th { font-size: .9rem; }
+    .sm-tabla thead th { width: auto; }
+  .sm-tabla thead td { width: 26%; }
+  .sm-celda, .sm-celda.cero { min-height: 2.4rem; }
+}

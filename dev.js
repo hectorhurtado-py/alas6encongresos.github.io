@@ -214,7 +214,9 @@ async function cargarServidor(caja, pos) {
   if (srv) {
     s.fila("Pregunta del servidor", srv.pregunta ? srv.pregunta.texto : "ninguna", !srv.pregunta);
     s.fila("Han votado", `${srv.respondieron.length} de ${srv.miembros.length}${srv.respondieron.length ? " (" + srv.respondieron.join(", ") + ")" : ""}`);
-    const faltan = srv.miembros.filter((m) => !srv.respondieron.includes(m));
+    const aus = srv.ausentes || [];
+    if (aus.length) s.fila("No participan", aus.join(", "));
+    const faltan = srv.miembros.filter((m) => !srv.respondieron.includes(m) && !aus.includes(m));
     if (faltan.length && faltan.length < srv.miembros.length) s.fila("Faltan", faltan.join(", "));
     s.fila("Resultados", srv.revelado ? "ya revelados" : "ocultos");
     s.fila("La semana cierra", textoCierre(srv.cierre) + ` (dentro de ${faltaTexto(srv.cierre - Date.now())})`);

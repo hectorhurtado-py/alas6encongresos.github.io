@@ -112,7 +112,8 @@ function pintarSemana() {
     const q = el("p", "burbuja grande sm-pregunta", d.pregunta.texto);
     partes.push(q);
     if (d.revelado) {
-      partes.push(el("p", "sm-sub", "Han votado los cinco"));
+      partes.push(el("p", "sm-sub", textoVotaron(d)));
+      partes.push(grafico(d.resultados, d.pregunta, d.miembros, d.ausentes));
       partes.push(resultados(d.resultados, d.pregunta, d.miembros, true, d.semana));
     } else if (sem.quien && d.respondieron.includes(sem.quien) && !sem.editando) {
       partes.push(esperando(d));
@@ -246,13 +247,16 @@ function formulario(d) {
 function esperando(d) {
   const c = el("div", "sm-espera");
   c.append(el("h3", "sm-h3", "Votos enviados"));
-  const faltan = d.miembros.length - d.respondieron.length;
-  c.append(el("p", "sm-sub", `Faltan ${faltan} por votar. Los resultados salen cuando voten los cinco o el ${textoCierre(d.cierre)}`));
+  const ausentes = d.ausentes || [];
+  const faltan = d.miembros.filter((m) => !ausentes.includes(m) && !d.respondieron.includes(m)).length;
+  const quienes = ausentes.length ? "todos menos " + ausentes.join(" y ") : "los cinco";
+  c.append(el("p", "sm-sub", `Faltan ${faltan} por votar. Los resultados salen cuando voten ${quienes} o el ${textoCierre(d.cierre)}`));
   const lista = el("ul", "sm-estados");
   d.miembros.forEach((m) => {
     const ya = d.respondieron.includes(m);
+    const fuera = !ya && ausentes.includes(m);
     const li = el("li", ya ? "hecho" : "falta");
-    li.append(el("span", "", m), el("b", "", ya ? "Ha votado" : "Falta"));
+    li.append(el("span", "", m), el("b", "", ya ? "Ha votado" : fuera ? "No participa" : "Falta"));
     lista.append(li);
   });
   c.append(lista);
@@ -264,6 +268,67 @@ function esperando(d) {
 }
 
 /* ---------- Resultados ---------- */
+function textoVotaron(d) {
+  const aus = d.ausentes || [];
+  return aus.length ? `Han votado todos menos ${aus.join(" y ")}` : "Han votado los cinco";
+}
+
+// Gráfico: una fila por opción y una columna por persona; cada casilla cuenta cuántos votos recibió
+// esa persona con esa opción. La opción (u opciones) más votada de cada persona va marcada.
+function grafico(res, pregunta, miembros, ausentes) {
+  const caja = el("section", "sm-grafico");
+  caja.setAttribute("aria-label", "Gráfico de resultados");
+  caja.append(el("h3", "sm-h3", "Así ha quedado"));
+  const largas = pregunta.opciones.some((o) => o.length > 12);
+  const tabla = el("table", "sm-tabla" + (largas ? " largas" : ""));
+  const cab = el("tr");
+  cab.append(el("td"));
+  const ganan = {};
+  let tope = 1;
+  miembros.forEach((m) => {
+    if (!res[m]) return;
+    const g = ganadores(res[m].conteo);
+    ganan[m] = g.max ? g.nombres : [];
+    if (g.max > tope) tope = g.max;
+    const th = el("th");
+    th.scope = "col";
+    th.append(el("span", "corto", m.slice(0, 3)), el("span", "largo", m));
+    th.title = m;
+    cab.append(th);
+  });
+  const cabecera = el("thead");
+  cabecera.append(cab);
+  tabla.append(cabecera);
+  const cuerpo = el("tbody");
+  pregunta.opciones.forEach((o) => {
+    const fila = el("tr");
+    const lado = el("th", "", o);
+    lado.scope = "row";
+    fila.append(lado);
+    miembros.forEach((m) => {
+      if (!res[m]) return;
+      const n = res[m].conteo[o] || 0;
+      const td = el("td");
+      const fuerza = n ? 0.25 + 0.75 * n / tope : 0;
+      const c = el("span", "sm-celda" + (n ? "" : " cero") + (n && fuerza < 0.55 ? " claro" : "") + (n && ganan[m].includes(o) ? " gana" : ""), n ? String(n) : "");
+      if (n) {
+        c.style.setProperty("--i", fuerza.toFixed(2));
+        c.setAttribute("aria-label", `${m}: ${o}, ${n} ${n === 1 ? "voto" : "votos"}`);
+      }
+      td.append(c);
+      fila.append(td);
+    });
+    cuerpo.append(fila);
+  });
+  tabla.append(cuerpo);
+  caja.append(tabla);
+  const nota = [];
+  nota.push("El número son los votos que ha recibido cada uno. El borde marca lo más votado");
+  if (ausentes && ausentes.length) nota.push(`${ausentes.join(" y ")} no ha participado esta semana, así que no ha votado`);
+  caja.append(el("p", "sm-nota", nota.join(". ")));
+  return caja;
+}
+
 function ganadores(conteo) {
   let max = 0;
   Object.values(conteo).forEach((n) => { if (n > max) max = n; });
@@ -335,8 +400,9 @@ function bloqueSemana(s, miembros, abierta) {
   sum.append(el("small", "", semanaTexto(s.semana)), el("span", "", s.pregunta.texto));
   det.append(sum);
   const n = s.respondieron.length;
-  det.append(el("p", "sm-sub", n === 0 ? "Nadie votó esta semana" : `Votaron ${n} de ${miembros.length}`));
-  if (n) det.append(resultados(s.resultados, s.pregunta, miembros, false, s.semana));
+  const aus = s.ausentes || [];
+  det.append(el("p", "sm-sub", n === 0 ? "Nadie votó esta semana" : `Votaron ${n} de ${miembros.length}` + (aus.length ? `. ${aus.join(" y ")} no participa` : "")));
+  if (n) det.append(grafico(s.resultados, s.pregunta, miembros, aus), resultados(s.resultados, s.pregunta, miembros, false, s.semana));
   return det;
 }
 
