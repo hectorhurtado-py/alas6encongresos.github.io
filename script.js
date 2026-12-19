@@ -64,15 +64,17 @@ $("#titulo").textContent = NOMBRE_GRUPO;
 
 /* ---------- Pestañas ---------- */
 function mostrar(id) {
-  for (const k of ["frases", "juego"]) {
+  for (const k of ["frases", "juego", "pregunta"]) {
     $("#" + k).hidden = k !== id;
     $("#tab-" + k).setAttribute("aria-selected", k === id);
   }
   if (id === "juego" && !partida) empezar();
+  if (id === "pregunta" && typeof iniciarSemanal === "function") iniciarSemanal();
   history.replaceState(null, "", "#" + id);
 }
 $("#tab-frases").onclick = () => mostrar("frases");
 $("#tab-juego").onclick = () => mostrar("juego");
+$("#tab-pregunta").onclick = () => mostrar("pregunta");
 
 /* ---------- Lista de frases (sin autores) ---------- */
 FRASES.forEach((f) => {

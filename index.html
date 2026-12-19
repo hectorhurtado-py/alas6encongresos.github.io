@@ -11,7 +11,7 @@
   <script>
     // VERSIÓN: cambia este número cada vez que subas archivos nuevos.
     // Así el navegador descarga las copias nuevas y nadie ve versiones antiguas.
-    var V = "10";
+    var V = "11";
     document.write('<link rel="stylesheet" href="style.css?v=' + V + '">');
   </script>
 </head>
@@ -22,6 +22,7 @@
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="tab-frases" aria-selected="true">Todas las frases</button>
       <button role="tab" id="tab-juego" aria-selected="false">¿Quién dijo esto?</button>
+      <button role="tab" id="tab-pregunta" aria-selected="false">Pregunta de la semana</button>
       <button id="btn-recap" class="destacado" aria-disabled="false" aria-describedby="bloqueo">
         <svg class="candado" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Recap 2026</button>
     </nav>
@@ -49,6 +50,8 @@
     </section>
 
     <section id="juego" role="tabpanel" aria-labelledby="tab-juego" hidden></section>
+
+    <section id="pregunta" role="tabpanel" aria-labelledby="tab-pregunta" hidden></section>
   </main>
 
   <div id="recap" class="recap" role="dialog" aria-modal="true" aria-label="Recap 2026" hidden>
@@ -61,7 +64,7 @@
   </div>
 
   <script>
-    ["frases", "recap", "script"].forEach(function (n) {
+    ["frases", "recap", "script", "semanal"].forEach(function (n) {
       document.write('<script src="' + n + '.js?v=' + V + '"><\/script>');
     });
   </script>
