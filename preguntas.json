@@ -1,5 +1,5 @@
 {
-  "inicio": "2026-12-21",
+  "inicio": "2026-12-14",
   "preguntas": [
     { "texto": "Si cada uno del grupo fuera un día de la semana, ¿cuál sería?", "opciones": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] },
     { "texto": "Si cada uno fuera un animal, ¿cuál sería?", "opciones": ["Gato", "Perro", "Mono", "Búho", "Zorro", "Oso", "Delfín", "Pato"] },
