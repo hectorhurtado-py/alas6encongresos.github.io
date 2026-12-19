@@ -36,15 +36,14 @@ function destello(color) {
   d.animate([{ opacity: 0.4 }, { opacity: 0 }], { duration: 450 }).onfinish = () => d.remove();
 }
 
-function confeti(origen, cantidad = 24) {
+function confeti(origen, cantidad = 24, colores = ["#3b3ff0", "#ff9ac1", "#ffe14d", "#5ce08f"]) {
   if (quieto) return;
   const r = origen.getBoundingClientRect();
-  const colores = ["#3b3ff0", "#ff9ac1", "#ffe14d", "#5ce08f"];
   for (let i = 0; i < cantidad; i++) {
     const c = el("span", "confeti");
     c.style.left = r.left + r.width / 2 + "px";
     c.style.top = r.top + r.height / 2 + "px";
-    c.style.background = colores[i % 4];
+    c.style.background = colores[i % colores.length];
     document.body.append(c);
     const ang = Math.random() * Math.PI * 2;
     const dist = 70 + Math.random() * 120;
@@ -310,5 +309,153 @@ function iniciarCarrusel() {
 }
 
 iniciarCarrusel();
+
+/* ---------- Recap ---------- */
+let recapI = 0, recapDir = 1, recapTimers = [];
+const COLORES_RECAP = ["#ffffff", "#ffe14d", "#ff9ac1", "#5ce08f", "#3b3ff0", "#1c1a33"];
+
+// Cómo entra cada palabra del texto grande (se elige con "efecto" en recap.js)
+const EFECTOS = {
+  subir: { desde: { transform: "translateY(70%)", opacity: 0 }, ms: 500, paso: 80, curva: "cubic-bezier(.2,.8,.2,1)" },
+  pop: { desde: { transform: "scale(0) rotate(-12deg)", opacity: 0 }, ms: 600, paso: 120, curva: "cubic-bezier(.34,1.56,.64,1)" },
+  golpe: { desde: { transform: "translateY(-130%) scale(1.5) rotate(-5deg)", opacity: 0 }, ms: 420, paso: 150, curva: "cubic-bezier(.3,1.5,.5,1)" },
+  lento: { desde: { transform: "translateY(12px)", opacity: 0 }, ms: 800, paso: 170, curva: "ease-out" },
+};
+
+const cita = (fn, ms) => recapTimers.push(setTimeout(fn, ms));
+
+function entra(e, desde, ms, retraso, curva = "ease-out") {
+  if (quieto) return;
+  e.animate([desde, { transform: "none", opacity: 1 }], { duration: ms, delay: retraso, easing: curva, fill: "backwards" });
+}
+
+// Convierte *texto* en cursiva
+function rico(texto) {
+  const f = document.createDocumentFragment();
+  texto.split(/\*(.+?)\*/).forEach((t, k) => f.append(k % 2 ? el("em", "", t) : t));
+  return f;
+}
+
+// Igual, pero cada palabra va en su propio span para poder animarla
+function palabras(texto) {
+  const f = document.createDocumentFragment();
+  texto.split(/\*(.+?)\*/).forEach((t, k) => {
+    t.split(/(\s+)/).forEach((w) => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) return f.append(" ");
+      const sp = el("span", "pal");
+      sp.append(k % 2 ? el("em", "", w) : w);
+      f.append(sp);
+    });
+  });
+  return f;
+}
+
+function conTexto(tag, clase, texto, porPalabras) {
+  const e = el(tag, clase);
+  e.append(porPalabras ? palabras(texto) : rico(texto));
+  return e;
+}
+
+function coreografia(d, p) {
+  const ef = EFECTOS[d.efecto || "subir"];
+  let fin = 150;
+  if (p.tEl) entra(p.tEl, { transform: "translateY(-18px)", opacity: 0 }, 400, 0);
+  if (p.gEl) {
+    const pals = p.gEl.querySelectorAll(".pal");
+    pals.forEach((w, i) => entra(w, ef.desde, ef.ms, 150 + i * ef.paso, ef.curva));
+    fin = 150 + (pals.length - 1) * ef.paso + ef.ms;
+  }
+  if (p.uEl) {
+    const n = p.uEl.children.length;
+    [...p.uEl.children].forEach((li, i) => {
+      const lado = i % 2 ? 1 : -1;
+      entra(li, { transform: `translateX(${lado * 120}%) rotate(${lado * 6}deg)`, opacity: 0 }, 600, 200 + i * 300, "cubic-bezier(.34,1.4,.64,1)");
+    });
+    fin = 200 + (n - 1) * 300 + 600;
+  }
+  if (p.nEl) entra(p.nEl, { transform: "translateY(14px)", opacity: 0 }, 500, fin - 100);
+  if (d.efecto === "golpe" && p.gEl) cita(() => { anima(p.gEl, SACUDIDA, 400); vibrar([40, 30, 40]); }, fin);
+  if (d.confeti && p.gEl) {
+    cita(() => confeti(p.gEl, 60, COLORES_RECAP), 400);
+    cita(() => confeti(p.gEl, 40, COLORES_RECAP), 750);
+  }
+}
+
+function verRecap() {
+  recapTimers.forEach(clearTimeout);
+  recapTimers = [];
+  const d = RECAP[recapI];
+  $("#recap").className = "recap rc-" + (d.color || "azul");
+  const barras = $("#rc-barras");
+  barras.replaceChildren(...RECAP.map((_, k) => el("span", k <= recapI ? "lleno" : "")));
+  anima(barras.children[recapI], [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 600);
+
+  const p = {};
+  const items = [];
+  if (d.titulo) items.push((p.tEl = conTexto("h2", "rc-titulo", d.titulo)));
+  const grande = d.maldicion
+    ? (MALDICIONES.find((m) => m.nombre === d.maldicion) || {}).maldicion
+    : d.grande;
+  if (grande) items.push((p.gEl = conTexto("p", "rc-grande" + (grande.length > 40 ? " larga" : ""), grande, true)));
+  if (d.frases) {
+    const ul = el("ul", "rc-burbujas");
+    FRASES.filter((f) => f.recap === d.frases).forEach((f) => {
+      const li = el("li");
+      li.append(el("p", "burbuja", comillas(f.texto)));
+      ul.append(li);
+    });
+    items.push((p.uEl = ul));
+  }
+  if (d.nota) items.push((p.nEl = conTexto("p", "rc-nota", d.nota)));
+
+  const cuerpo = $("#rc-cuerpo");
+  cuerpo.replaceChildren(...items);
+  anima(cuerpo, [{ opacity: 0, transform: `translateX(${40 * recapDir}px)` }, { opacity: 1, transform: "none" }], 280);
+  coreografia(d, p);
+}
+
+function abrirRecap() {
+  recapI = 0;
+  recapDir = 1;
+  $("#recap").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("header").inert = true;
+  $("main").inert = true;
+  anima($("#recap"), [{ opacity: 0, transform: "scale(1.06)" }, { opacity: 1, transform: "none" }], 300);
+  verRecap();
+  $("#rc-cerrar").focus({ preventScroll: true });
+}
+
+function cerrarRecap() {
+  recapTimers.forEach(clearTimeout);
+  recapTimers = [];
+  $("#recap").hidden = true;
+  document.body.style.overflow = "";
+  $("header").inert = false;
+  $("main").inert = false;
+  $("#btn-recap").focus({ preventScroll: true });
+}
+
+function irRecap(paso) {
+  const n = recapI + paso;
+  if (n < 0) return;
+  if (n >= RECAP.length) return cerrarRecap();
+  recapDir = paso;
+  recapI = n;
+  vibrar(12);
+  verRecap();
+}
+
+$("#btn-recap").onclick = abrirRecap;
+$("#rc-cerrar").onclick = cerrarRecap;
+$("#rc-ant").onclick = () => irRecap(-1);
+$("#rc-sig").onclick = () => irRecap(1);
+document.addEventListener("keydown", (e) => {
+  if ($("#recap").hidden) return;
+  if (e.key === "ArrowRight") irRecap(1);
+  else if (e.key === "ArrowLeft") irRecap(-1);
+  else if (e.key === "Escape") cerrarRecap();
+});
 
 if (location.hash === "#juego") mostrar("juego");

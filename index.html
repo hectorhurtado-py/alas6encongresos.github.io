@@ -17,6 +17,7 @@
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="tab-frases" aria-selected="true">Todas las frases</button>
       <button role="tab" id="tab-juego" aria-selected="false">¿Quién dijo esto?</button>
+      <button id="btn-recap" class="destacado">Recap 2026</button>
     </nav>
   </header>
 
@@ -36,7 +37,17 @@
     <section id="juego" role="tabpanel" aria-labelledby="tab-juego" hidden></section>
   </main>
 
+  <div id="recap" class="recap" role="dialog" aria-modal="true" aria-label="Recap 2026" hidden>
+    <div class="rc-fondo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div id="rc-barras" class="rc-barras"></div>
+    <button id="rc-cerrar" class="rc-cerrar">Cerrar</button>
+    <div id="rc-cuerpo" class="rc-cuerpo" aria-live="polite"></div>
+    <button id="rc-ant" class="rc-zona rc-ant" aria-label="Anterior"></button>
+    <button id="rc-sig" class="rc-zona rc-sig" aria-label="Siguiente"></button>
+  </div>
+
   <script src="frases.js"></script>
+  <script src="recap.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
