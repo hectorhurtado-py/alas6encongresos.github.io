@@ -338,6 +338,9 @@ nav button.bloqueado .candado { display: inline-block; }
 .rc-ejeh { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; margin-top: .35rem; font-size: .8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .rc-ejeh span { justify-self: center; white-space: nowrap; }
 
+.rc-anios { margin-top: .1rem; font-size: .72rem; font-weight: 600; }
+.rc-anios span { justify-self: stretch; text-align: center; padding-top: .15rem; border-top: 2px solid currentColor; opacity: .8; }
+
 .rc-leyenda { list-style: none; margin: .2rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; }
 .rc-leyenda strong { font: 800 1.25rem/1.1 var(--titulos); margin-right: .45rem; }
 .rc-leyenda span { font-weight: 600; font-variant-numeric: tabular-nums; opacity: .85; }
@@ -525,3 +528,7 @@ nav button.bloqueado .candado { display: inline-block; }
 @media (max-width: 30rem) { .dev-sec dl { grid-template-columns: 1fr; gap: 0; } .dev-sec dd { margin-bottom: .4rem; } }
 .dev-botones { display: flex; flex-wrap: wrap; gap: .4rem; }
 .dev-cargando { margin: 0; opacity: .6; }
+
+/* Ranking con nombres largos (meses) */
+.rc-ranking.rc-ancho li:not(.ganadora) { grid-template-columns: 7.8rem 1fr; }
+@media (max-height: 520px) { .rc-ranking.rc-ancho li:not(.ganadora) { grid-template-columns: 8.4rem 1fr auto; } }

@@ -490,10 +490,45 @@ function verRecap() {
     items.push((p.cEl = caja), ley);
     p.cEl.leyenda = ley;
   }
+  if (d.grafico === "meses") {
+    const max = Math.max(...d.meses);
+    const columnas = `repeat(${d.meses.length}, 1fr)`;
+    const caja = el("div", "rc-grafico");
+    const barras = el("div", "rc-barrash");
+    barras.style.gridTemplateColumns = columnas;
+    d.meses.forEach((n, i) => {
+      const b = el("i", "rc-b" + (d.picos.includes(i) ? " pico" : ""));
+      b.style.height = (n ? Math.max((n / max) * 100, 1.5) : 0) + "%";
+      b.title = `${nombreMes(i)} ${anioMes(i)}, ${miles(n)} mensajes`;
+      barras.append(b);
+    });
+    const eje = el("div", "rc-ejeh");
+    eje.style.gridTemplateColumns = columnas;
+    d.meses.forEach((_, i) => eje.append(el("span", "", nombreMes(i).charAt(0))));
+    const anios = el("div", "rc-ejeh rc-anios");
+    anios.style.gridTemplateColumns = columnas;
+    for (let i = 0; i < d.meses.length; ) {
+      let j = i;
+      while (j < d.meses.length && anioMes(j) === anioMes(i)) j++;
+      const a = el("span", "", String(anioMes(i)));
+      a.style.gridColumn = `${i + 1} / span ${j - i}`;
+      anios.append(a);
+      i = j;
+    }
+    const ley = el("ul", "rc-leyenda");
+    d.picos.forEach((i) => {
+      const li = el("li");
+      li.append(el("strong", "", nombreMes(i)), el("span", "", `${miles(d.meses[i])} mensajes`));
+      ley.append(li);
+    });
+    caja.append(barras, eje, anios);
+    items.push((p.cEl = caja), ley);
+    p.cEl.leyenda = ley;
+  }
   if (d.contador != null) items.push((p.gEl = el("p", "rc-grande num", miles(quieto ? d.contador : 0))));
   if (d.ranking) {
     const max = Math.max(...d.ranking.map((r) => r[1]));
-    const ul = el("ul", "rc-ranking");
+    const ul = el("ul", "rc-ranking" + (d.ancho ? " rc-ancho" : ""));
     d.ranking.forEach(([nombre, n], i) => {
       const m = MALDICIONES.find((x) => x.nombre === nombre);
       const pos = i + 1;

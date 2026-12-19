@@ -37,6 +37,18 @@ const NOTA_HORA = `${fmt(Math.max(...VENTANA))} mensajes entre las ${dosCifras(I
 // Ranking de mensajes, de más a menos
 const TOP_MENSAJES = [["Candela", 7580], ["Héctor", 3919], ["Tyra", 2322], ["Julián", 1798], ["Adriana", 694]];
 
+// Mensajes por mes, contados del chat: del primer mes del grupo (abril de 2025) al último (diciembre de 2026).
+// Los meses sin mensajes van a 0. El último mes está incompleto, llega hasta cuando se exportó el chat.
+const PRIMER_MES = [2025, 4]; // [año, mes]
+const MENSAJES_POR_MES = [134, 105, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1567, 1862, 2241, 1441, 1442, 2204, 2621, 1978, 748];
+const NOMBRES_MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const nombreMes = (i) => NOMBRES_MESES[(PRIMER_MES[1] - 1 + i) % 12];
+const anioMes = (i) => PRIMER_MES[0] + Math.floor((PRIMER_MES[1] - 1 + i) / 12);
+// Los tres meses con más mensajes, de más a menos
+const PICOS_MESES = MENSAJES_POR_MES.map((n, i) => [n, i]).sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, i]) => i);
+const TOP_MESES = PICOS_MESES.map((i) => [nombreMes(i), MENSAJES_POR_MES[i]]);
+const COLORES_MESES = ["frambuesa", "azul", "rosa"]; // del 1.º al 3.º
+
 // ============================================================
 //  RECAP: cada elemento es una diapositiva, en orden.
 //
@@ -51,7 +63,9 @@ const TOP_MENSAJES = [["Candela", 7580], ["Héctor", 3919], ["Tyra", 2322], ["Ju
 //  enorme:    true para que el texto grande ocupe casi todo el ancho (para un dato corto)
 //  chat:      lista de [nombre, mensaje] que salen como un chat, uno a uno
 //  puntos:    true para que aparezcan tres puntos suspensivos, uno a uno, tras el texto grande
-//  grafico:   "horas" dibuja el gráfico de mensajes por hora (con "horas" y "picos")
+//  grafico:   "horas" dibuja el gráfico de mensajes por hora (con "horas" y "picos");
+//             "meses" dibuja el de mensajes por mes (con "meses" y "picos")
+//  ancho:     true da más sitio a los nombres largos en un ranking (por ejemplo, meses)
 //  confeti:   false evita el confeti del primer puesto en un ranking
 //  puesto:    con "ranking", revela ese puesto y los de abajo (5 = el último, 1 = el primero)
 //  efecto:    cómo entra el texto grande: subir (por defecto), pop, golpe o lento
@@ -83,6 +97,12 @@ const RECAP = [
   { grande: "Y la hora más activa fue", puntos: true, efecto: "lento", color: "tinta" },
   { titulo: "La hora más activa:", grande: dosCifras(HORA_PICO) + ":00", nota: NOTA_HORA, efecto: "pop", enorme: true, confeti: true, color: "amarillo" },
   { titulo: "Mensajes a lo largo del día:", grafico: "horas", horas: MENSAJES_POR_HORA, picos: PICOS_HORAS, color: "lila" },
+  // Los meses con más mensajes: del 3.º al 1.º, y después el gráfico de todos los meses
+  ...TOP_MESES.map((_, i) => {
+    const puesto = TOP_MESES.length - i;
+    return { titulo: "Meses en los que más hablamos:", ranking: TOP_MESES, total: TOTAL_MENSAJES, puesto, confeti: false, ancho: true, color: COLORES_MESES[puesto - 1] };
+  }),
+  { titulo: "Mensajes por mes:", grafico: "meses", meses: MENSAJES_POR_MES, picos: PICOS_MESES, color: "verde" },
   // Lo mismo con las palabras: una diapositiva por puesto, del último al primero
   ...TOP_PALABRAS.map((_, i) => {
     const puesto = TOP_PALABRAS.length - i;
