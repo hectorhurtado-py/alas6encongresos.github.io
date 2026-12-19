@@ -311,7 +311,8 @@ function iniciarCarrusel() {
 iniciarCarrusel();
 
 /* ---------- Recap ---------- */
-let recapI = 0, recapDir = 1, recapTimers = [];
+let recapI = 0, recapDir = 1, recapTimers = [], recapRaf = 0;
+const COLORES_CLAROS = ["#bf2c68", "#ffe14d", "#ff9ac1", "#3b3ff0", "#5ce08f", "#1c1a33"];
 const COLORES_RECAP = ["#ffffff", "#ffe14d", "#ff9ac1", "#5ce08f", "#3b3ff0", "#1c1a33"];
 
 // Cómo entra cada palabra del texto grande (se elige con "efecto" en recap.js)
@@ -321,6 +322,21 @@ const EFECTOS = {
   golpe: { desde: { transform: "translateY(-130%) scale(1.5) rotate(-5deg)", opacity: 0 }, ms: 420, paso: 150, curva: "cubic-bezier(.3,1.5,.5,1)" },
   lento: { desde: { transform: "translateY(12px)", opacity: 0 }, ms: 800, paso: 170, curva: "ease-out" },
 };
+
+const miles = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const porcentaje = (n, total) => ((n / total) * 100).toFixed(1).replace(".", ",") + "\u00a0%";
+
+// El número sube desde 0 hasta la meta
+function contar(e, meta, ms, retraso) {
+  if (quieto) return;
+  const t0 = performance.now() + retraso;
+  const paso = (t) => {
+    const k = Math.min(Math.max((t - t0) / ms, 0), 1);
+    e.textContent = miles(Math.round(meta * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) recapRaf = requestAnimationFrame(paso);
+  };
+  recapRaf = requestAnimationFrame(paso);
+}
 
 const cita = (fn, ms) => recapTimers.push(setTimeout(fn, ms));
 
@@ -361,7 +377,11 @@ function coreografia(d, p) {
   const ef = EFECTOS[d.efecto || "subir"];
   let fin = 150;
   if (p.tEl) entra(p.tEl, { transform: "translateY(-18px)", opacity: 0 }, 400, 0);
-  if (p.gEl) {
+  if (p.gEl && d.contador != null) {
+    entra(p.gEl, { transform: "scale(.4)", opacity: 0 }, 600, 100, EFECTOS.pop.curva);
+    contar(p.gEl, d.contador, 1800, 250);
+    fin = 2100;
+  } else if (p.gEl) {
     const pals = p.gEl.querySelectorAll(".pal");
     pals.forEach((w, i) => entra(w, ef.desde, ef.ms, 150 + i * ef.paso, ef.curva));
     fin = 150 + (pals.length - 1) * ef.paso + ef.ms;
@@ -374,17 +394,40 @@ function coreografia(d, p) {
     });
     fin = 200 + (n - 1) * 300 + 600;
   }
+  if (p.rEl) {
+    const unoAUno = d.puesto != null; // las ya reveladas se quedan quietas
+    [...p.rEl.children].forEach((li, i) => {
+      const nueva = li.classList.contains("nueva");
+      if (unoAUno && !nueva) return;
+      const retraso = unoAUno ? 600 : 150 + i * 160;
+      entra(li, nueva ? { transform: "scale(.6) translateY(30px)", opacity: 0 } : { transform: "translateX(-60px)", opacity: 0 },
+        nueva ? 650 : 450, retraso, nueva ? EFECTOS.pop.curva : "cubic-bezier(.2,.8,.2,1)");
+      if (!quieto) {
+        li.querySelector(".rc-relleno").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+          { duration: 800, delay: retraso + 300, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+      }
+    });
+    const primera = p.rEl.querySelector(".nueva");
+    if (d.puesto === 1 && primera) {
+      entra(primera.querySelector("strong"), { transform: "scale(.3) rotate(-6deg)", opacity: 0 }, 700, 900, EFECTOS.pop.curva);
+      cita(() => { anima(primera.querySelector("strong"), POP, 400); vibrar([40, 30, 40]); }, 1600);
+      cita(() => confeti(primera, 70, COLORES_CLAROS), 1300);
+      cita(() => confeti(primera, 50, COLORES_CLAROS), 1650);
+    }
+  }
   if (p.nEl) entra(p.nEl, { transform: "translateY(14px)", opacity: 0 }, 500, fin - 100);
   if (d.efecto === "golpe" && p.gEl) cita(() => { anima(p.gEl, SACUDIDA, 400); vibrar([40, 30, 40]); }, fin);
   if (d.confeti && p.gEl) {
-    cita(() => confeti(p.gEl, 60, COLORES_RECAP), 400);
-    cita(() => confeti(p.gEl, 40, COLORES_RECAP), 750);
+    const t0 = d.contador != null ? fin - 300 : 400;
+    cita(() => confeti(p.gEl, 60, COLORES_RECAP), t0);
+    cita(() => confeti(p.gEl, 40, COLORES_RECAP), t0 + 350);
   }
 }
 
 function verRecap() {
   recapTimers.forEach(clearTimeout);
   recapTimers = [];
+  cancelAnimationFrame(recapRaf);
   const d = RECAP[recapI];
   $("#recap").className = "recap rc-" + (d.color || "azul");
   const barras = $("#rc-barras");
@@ -398,6 +441,26 @@ function verRecap() {
     ? (MALDICIONES.find((m) => m.nombre === d.maldicion) || {}).maldicion
     : d.grande;
   if (grande) items.push((p.gEl = conTexto("p", "rc-grande" + (grande.length > 40 ? " larga" : ""), grande, true)));
+  if (d.contador != null) items.push((p.gEl = el("p", "rc-grande num", miles(quieto ? d.contador : 0))));
+  if (d.ranking) {
+    const max = Math.max(...d.ranking.map((r) => r[1]));
+    const ul = el("ul", "rc-ranking");
+    d.ranking.forEach(([nombre, n], i) => {
+      const m = MALDICIONES.find((x) => x.nombre === nombre);
+      const pos = i + 1;
+      let estado = "";
+      if (d.puesto != null) estado = pos < d.puesto ? " oculta" : pos === d.puesto ? " nueva" : d.puesto > 1 ? " previa" : "";
+      const ganadora = pos === 1 && d.puesto === 1 ? " ganadora" : "";
+      const li = el("li", (m ? "c-" + m.color : "") + estado + ganadora);
+      const pista = el("div", "rc-pista");
+      const relleno = el("i", "rc-relleno");
+      relleno.style.width = (n / max) * 100 + "%";
+      pista.append(relleno);
+      li.append(el("strong", "", nombre), pista, el("span", "", `${miles(n)} (${porcentaje(n, d.total)})`));
+      ul.append(li);
+    });
+    items.push((p.rEl = ul));
+  }
   if (d.frases) {
     const ul = el("ul", "rc-burbujas");
     // d.frases es una lista de frases (o, como alternativa, una etiqueta "recap" de frases.js)
@@ -433,6 +496,7 @@ function abrirRecap() {
 function cerrarRecap() {
   recapTimers.forEach(clearTimeout);
   recapTimers = [];
+  cancelAnimationFrame(recapRaf);
   $("#recap").hidden = true;
   document.body.style.overflow = "";
   $("header").inert = false;

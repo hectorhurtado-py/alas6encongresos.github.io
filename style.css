@@ -283,3 +283,27 @@ nav button.bloqueado .candado { display: inline-block; }
 .cuenta span { flex: 1; text-align: center; font-size: .9rem; font-weight: 700; }
 .cuenta b { display: block; font: 800 clamp(2.2rem, 12vw, 3.6rem)/1 var(--titulos); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
 .bloqueo-texto { margin: 0; font-weight: 500; }
+
+/* Recap: mensajes */
+.rc-grande.num { font-variant-numeric: tabular-nums; }
+.rc-ranking { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.rc-ranking li { display: grid; grid-template-columns: 5.6rem 1fr; column-gap: .8rem; align-items: center; }
+.rc-ranking strong { font: 800 1.2rem/1.1 var(--titulos); letter-spacing: -.01em; }
+.rc-ranking span { grid-column: 2; margin-top: .25rem; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .8; }
+.rc-pista { height: .55rem; border-radius: 99px; background: rgba(28, 26, 51, .12); overflow: hidden; }
+.rc-relleno { display: block; height: 100%; border-radius: 99px; background: var(--vivo-c); transform-origin: left; }
+
+/* La ganadora: nombre grande encima de su barra */
+.rc-ranking li.ganadora { grid-template-columns: 1fr; padding-bottom: .4rem; }
+.rc-ranking li.ganadora strong { font-size: clamp(2.6rem, 15vw, 4.4rem); line-height: .95; letter-spacing: -.03em; margin-bottom: .45rem; transform-origin: left; }
+.rc-ranking li.ganadora .rc-pista { height: .8rem; }
+.rc-ranking li.ganadora span { grid-column: 1; font-size: 1rem; opacity: 1; }
+
+/* Recap: un puesto por diapositiva */
+.rc-p-morado { --bg: #e6dcfb; --fg: #2e1f55; }
+.rc-p-rosa   { --bg: #fbdce8; --fg: #5a1d37; }
+.rc-p-grafito { --bg: #dedfe5; --fg: #24262e; }
+.rc-p-verde  { --bg: #cfe3d6; --fg: #12342a; }
+.rc-p-azul   { --bg: #dcedfb; --fg: #17375a; }
+.rc-ranking li.oculta { visibility: hidden; }
+.rc-ranking li.previa { opacity: .5; }

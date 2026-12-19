@@ -8,7 +8,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=2">
+  <script>
+    // VERSIÓN: cambia este número cada vez que subas archivos nuevos.
+    // Así el navegador descarga las copias nuevas y nadie ve versiones antiguas.
+    var V = "5";
+    document.write('<link rel="stylesheet" href="style.css?v=' + V + '">');
+  </script>
 </head>
 <body>
   <header>
@@ -55,8 +60,10 @@
     <button id="rc-sig" class="rc-zona rc-sig" aria-label="Siguiente"></button>
   </div>
 
-  <script src="frases.js?v=2"></script>
-  <script src="recap.js?v=2"></script>
-  <script src="script.js?v=2"></script>
+  <script>
+    ["frases", "recap", "script"].forEach(function (n) {
+      document.write('<script src="' + n + '.js?v=' + V + '"><\/script>');
+    });
+  </script>
 </body>
 </html>
