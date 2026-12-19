@@ -17,8 +17,17 @@
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="tab-frases" aria-selected="true">Todas las frases</button>
       <button role="tab" id="tab-juego" aria-selected="false">¿Quién dijo esto?</button>
-      <button id="btn-recap" class="destacado">Recap 2026</button>
+      <button id="btn-recap" class="destacado" aria-disabled="false" aria-describedby="bloqueo">
+        <svg class="candado" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Recap 2026</button>
     </nav>
+    <div id="bloqueo" class="bloqueo" hidden>
+      <p class="cuenta" role="timer">
+        <span><b id="c-h">00</b>horas</span>
+        <span><b id="c-m">00</b>minutos</span>
+        <span><b id="c-s">00</b>segundos</span>
+      </p>
+      <p class="bloqueo-texto">Jumanjitos volved aquí a las 7pm hoy pa verlo</p>
+    </div>
   </header>
 
   <main>

@@ -400,9 +400,11 @@ function verRecap() {
   if (grande) items.push((p.gEl = conTexto("p", "rc-grande" + (grande.length > 40 ? " larga" : ""), grande, true)));
   if (d.frases) {
     const ul = el("ul", "rc-burbujas");
-    FRASES.filter((f) => f.recap === d.frases).forEach((f) => {
+    // d.frases es una lista de frases (o, como alternativa, una etiqueta "recap" de frases.js)
+    const textos = Array.isArray(d.frases) ? d.frases : FRASES.filter((f) => f.recap === d.frases).map((f) => f.texto);
+    textos.forEach((t) => {
       const li = el("li");
-      li.append(el("p", "burbuja", comillas(f.texto)));
+      li.append(el("p", "burbuja", comillas(t)));
       ul.append(li);
     });
     items.push((p.uEl = ul));
@@ -416,6 +418,7 @@ function verRecap() {
 }
 
 function abrirRecap() {
+  if (recapBloqueado()) return avisarBloqueo();
   recapI = 0;
   recapDir = 1;
   $("#recap").hidden = false;
@@ -457,5 +460,41 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowLeft") irRecap(-1);
   else if (e.key === "Escape") cerrarRecap();
 });
+
+/* ---------- Candado del recap ---------- */
+const desbloqueo = typeof RECAP_DESBLOQUEO === "string" ? Date.parse(RECAP_DESBLOQUEO) : 0;
+const recapBloqueado = () => Date.now() < desbloqueo;
+let reloj = null;
+
+function avisarBloqueo() {
+  vibrar([60, 40, 60]);
+  anima($("#btn-recap"), SACUDIDA, 400);
+}
+
+function actualizarCandado() {
+  const falta = desbloqueo - Date.now();
+  if (falta <= 0) {
+    clearInterval(reloj);
+    const btn = $("#btn-recap");
+    btn.classList.remove("bloqueado");
+    btn.setAttribute("aria-disabled", "false");
+    $("#bloqueo").hidden = true;
+    anima(btn, POP, 450);
+    return;
+  }
+  const seg = Math.ceil(falta / 1000);
+  const dos = (n) => String(n).padStart(2, "0");
+  $("#c-h").textContent = dos(Math.floor(seg / 3600));
+  $("#c-m").textContent = dos(Math.floor((seg % 3600) / 60));
+  $("#c-s").textContent = dos(seg % 60);
+}
+
+if (recapBloqueado()) {
+  $("#btn-recap").classList.add("bloqueado");
+  $("#btn-recap").setAttribute("aria-disabled", "true");
+  $("#bloqueo").hidden = false;
+  actualizarCandado();
+  reloj = setInterval(actualizarCandado, 250);
+}
 
 if (location.hash === "#juego") mostrar("juego");

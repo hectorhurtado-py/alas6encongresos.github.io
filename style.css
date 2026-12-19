@@ -265,3 +265,21 @@ nav button.destacado { background: var(--azul); border-color: var(--azul); color
 .rc-fondo i:nth-child(3) { width: 9rem; height: 9rem; bottom: -3rem; right: 12%; animation-duration: 17s; animation-delay: -8s; }
 @keyframes flota { to { transform: translate(2rem, -2.5rem) scale(1.18); } }
 @media (prefers-reduced-motion: reduce) { .rc-fondo i { animation: none; } }
+
+/* Candado del recap */
+.candado { display: none; width: 1.1em; height: 1.1em; margin: -.15em .45em -.15em 0; vertical-align: middle; }
+nav button.bloqueado { background: transparent; border-color: var(--tinta); border-style: dashed; color: var(--tinta); }
+nav button.bloqueado .candado { display: inline-block; }
+
+.bloqueo {
+  margin: -.5rem 0 1.75rem;
+  padding: 1rem 1.2rem 1.1rem;
+  background: var(--blanco);
+  border: 2px solid var(--tinta);
+  border-radius: 1.2rem 1.2rem 1.2rem .25rem;
+}
+.bloqueo[hidden] { display: none; }
+.cuenta { display: flex; gap: .6rem; margin: 0 0 .8rem; }
+.cuenta span { flex: 1; text-align: center; font-size: .9rem; font-weight: 700; }
+.cuenta b { display: block; font: 800 clamp(2.2rem, 12vw, 3.6rem)/1 var(--titulos); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.bloqueo-texto { margin: 0; font-weight: 500; }
