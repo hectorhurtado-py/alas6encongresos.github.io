@@ -50,6 +50,7 @@ const FRASES = [
   { texto: "Bismillah, Inshallah", autor: "Héctor" },
   { texto: "¿¿Es real??", autor: ["Julián", "Héctor"] },
   { texto: "Referencia", autor: "Héctor" },
+  { texto: "te corto la tijera", autor: "Adriana" },
 ];
 
 // ============================================================
