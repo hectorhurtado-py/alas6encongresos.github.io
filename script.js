@@ -635,6 +635,7 @@ function pedirCodigoRecap() {
   caja.setAttribute("aria-modal", "true");
   caja.setAttribute("aria-label", "Código del recap");
   const titulo = el("h2", "", "Código del recap");
+  const aviso = el("p", "rc-codigo-aviso", "Pídele a Héctor que te dé el código para ver el recap o revisa el grupo por si ya lo ha dado. Si ya lo ha dado, estará fijado.");
   const campo = el("input");
   campo.type = "text";
   campo.autocomplete = "off";
@@ -651,7 +652,7 @@ function pedirCodigoRecap() {
   const cancelar = el("button", "rc-codigo-cancelar", "Cancelar");
   cancelar.type = "button";
   fila.append(cancelar, entrar);
-  caja.append(titulo, campo, msg, fila);
+  caja.append(titulo, aviso, campo, msg, fila);
   capa.append(caja);
 
   const cerrar = () => {
