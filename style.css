@@ -532,3 +532,26 @@ nav button.bloqueado .candado { display: inline-block; }
 /* Ranking con nombres largos (meses) */
 .rc-ranking.rc-ancho li:not(.ganadora) { grid-template-columns: 7.8rem 1fr; }
 @media (max-height: 520px) { .rc-ranking.rc-ancho li:not(.ganadora) { grid-template-columns: 8.4rem 1fr auto; } }
+
+/* Recap: barra de acciones, barra de progreso y botones redondos */
+.rc-acciones { position: relative; z-index: 3; display: flex; align-items: center; gap: .5rem; margin-top: .6rem; }
+.rc-acciones .rc-cerrar { margin: 0 0 0 auto; }
+.rc-icono {
+  display: grid; place-items: center;
+  width: 2.75rem; height: 2.75rem; padding: 0;
+  color: inherit; background: transparent;
+  border: 2px solid currentColor; border-radius: 50%;
+  cursor: pointer;
+}
+.rc-icono svg { width: 1.15rem; height: 1.15rem; }
+.rc-icono .i-play { display: none; }
+.rc-icono.pausado .i-play { display: block; }
+.rc-icono.pausado .i-pausa { display: none; }
+.rc-icono:active { transform: scale(.92); }
+.rc-barras span.actual { position: relative; overflow: hidden; background: none; opacity: 1; }
+.rc-barras span.actual::before { content: ""; position: absolute; inset: 0; background: currentColor; opacity: .3; }
+.rc-barras span.actual i { position: absolute; inset: 0; background: currentColor; transform-origin: left; }
+@media (max-height: 520px) {
+  .rc-acciones { margin-top: .3rem; }
+  .rc-icono { width: 2.4rem; height: 2.4rem; }
+}

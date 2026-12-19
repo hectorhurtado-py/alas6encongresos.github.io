@@ -314,6 +314,8 @@ iniciarCarrusel();
 
 /* ---------- Recap ---------- */
 let recapI = 0, recapDir = 1, recapTimers = [], recapRaf = 0;
+// Avance automático: tiempo total y restante de la diapositiva, y si el reloj corre ahora mismo
+let recapPausa = quieto, recapAuto = 0, recapAutoIni = 0, recapAutoTotal = 0, recapAutoResto = 0, recapCorre = false, recapAnimBarra = null;
 const COLORES_CLAROS = ["#bf2c68", "#ffe14d", "#ff9ac1", "#3b3ff0", "#5ce08f", "#1c1a33"];
 const COLORES_RECAP = ["#ffffff", "#ffe14d", "#ff9ac1", "#5ce08f", "#3b3ff0", "#1c1a33"];
 
@@ -446,17 +448,22 @@ function coreografia(d, p) {
     cita(() => confeti(p.gEl, 60, COLORES_RECAP), t0);
     cita(() => confeti(p.gEl, 40, COLORES_RECAP), t0 + 350);
   }
+  return fin;
 }
 
 function verRecap() {
   recapTimers.forEach(clearTimeout);
   recapTimers = [];
   cancelAnimationFrame(recapRaf);
+  clearTimeout(recapAuto);
+  recapCorre = false;
+  recapAnimBarra = null;
   const d = RECAP[recapI];
   $("#recap").className = "recap rc-" + (d.color || "azul");
   const barras = $("#rc-barras");
   barras.replaceChildren(...RECAP.map((_, k) => el("span", k <= recapI ? "lleno" : "")));
-  anima(barras.children[recapI], [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], 600);
+  barras.children[recapI].classList.add("actual");
+  barras.children[recapI].append(el("i"));
 
   const p = {};
   const items = [];
@@ -572,13 +579,15 @@ function verRecap() {
   const cuerpo = $("#rc-cuerpo");
   cuerpo.replaceChildren(...items);
   anima(cuerpo, [{ opacity: 0, transform: `translateX(${40 * recapDir}px)` }, { opacity: 1, transform: "none" }], 280);
-  coreografia(d, p);
+  programarAuto(d, coreografia(d, p));
 }
 
 function abrirRecap() {
   if (recapBloqueado()) return avisarBloqueo();
   recapI = 0;
   recapDir = 1;
+  recapPausa = quieto; // con "reducir movimiento" no avanza solo, pero se puede activar
+  actualizarBotonPausa();
   $("#recap").hidden = false;
   document.body.style.overflow = "hidden";
   $("header").inert = true;
@@ -592,6 +601,8 @@ function abrirRecap() {
 function cerrarRecap() {
   recapTimers.forEach(clearTimeout);
   recapTimers = [];
+  clearTimeout(recapAuto);
+  recapCorre = false;
   cancelAnimationFrame(recapRaf);
   $("#recap").hidden = true;
   document.body.style.overflow = "";
@@ -601,15 +612,76 @@ function cerrarRecap() {
   $("#btn-recap").focus({ preventScroll: true });
 }
 
-function irRecap(paso) {
+function irRecap(paso, auto) {
   const n = recapI + paso;
   if (n < 0) return;
   if (n >= RECAP.length) return cerrarRecap();
   recapDir = paso;
   recapI = n;
-  vibrar(12);
+  if (!auto) vibrar(12);
   verRecap();
 }
+
+/* ---------- Avance automático ---------- */
+// Cuánto se queda cada diapositiva: lo que tarda su animación, más un rato para leerla
+// (según cuánto texto tenga) y un extra si es un gráfico o un ranking. Se puede forzar con "espera" (ms).
+function duracionRecap(d, fin) {
+  if (d.espera) return d.espera;
+  const maldicion = d.maldicion ? (MALDICIONES.find((m) => m.nombre === d.maldicion) || {}).maldicion : "";
+  const textos = [d.titulo, d.grande, d.nota, maldicion, ...(Array.isArray(d.frases) ? d.frases : []), ...(d.chat || []).map((c) => c[1])];
+  const letras = textos.filter(Boolean).join(" ").length;
+  let ms = fin + 1600 + Math.min(letras, 180) * 48;
+  if (d.grafico) ms += 2500;
+  if (d.ranking) ms += 1300;
+  return Math.min(Math.max(ms, 5000), 14000);
+}
+
+function programarAuto(d, fin) {
+  recapAutoTotal = recapAutoResto = duracionRecap(d, fin);
+  if (!recapPausa && !document.hidden) arrancarAuto();
+}
+
+function arrancarAuto() {
+  clearTimeout(recapAuto);
+  if (recapI >= RECAP.length - 1 || recapCorre) return; // la última se queda
+  const relleno = $("#rc-barras .actual i");
+  if (relleno && !recapAnimBarra) {
+    recapAnimBarra = relleno.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: recapAutoTotal, easing: "linear", fill: "both" });
+    recapAnimBarra.currentTime = recapAutoTotal - recapAutoResto;
+  } else if (recapAnimBarra) {
+    recapAnimBarra.play();
+  }
+  recapCorre = true;
+  recapAutoIni = Date.now();
+  recapAuto = setTimeout(() => { recapCorre = false; irRecap(1, true); }, recapAutoResto);
+}
+
+function detenerAuto() {
+  clearTimeout(recapAuto);
+  if (recapCorre) recapAutoResto = Math.max(0, recapAutoResto - (Date.now() - recapAutoIni));
+  recapCorre = false;
+  if (recapAnimBarra) recapAnimBarra.pause();
+}
+
+function actualizarBotonPausa() {
+  const b = $("#rc-pausa");
+  b.classList.toggle("pausado", recapPausa);
+  b.setAttribute("aria-label", recapPausa ? "Activar el avance automático" : "Pausar el avance automático");
+}
+
+$("#rc-pausa").onclick = () => {
+  recapPausa = !recapPausa;
+  if (recapPausa) detenerAuto();
+  else arrancarAuto();
+  actualizarBotonPausa();
+};
+
+// Con la pestaña en segundo plano el recap no avanza
+document.addEventListener("visibilitychange", () => {
+  if ($("#recap").hidden || recapPausa) return;
+  if (document.hidden) detenerAuto();
+  else arrancarAuto();
+});
 
 $("#btn-recap").onclick = abrirRecap;
 $("#rc-cerrar").onclick = cerrarRecap;
@@ -620,6 +692,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "ArrowRight") irRecap(1);
   else if (e.key === "ArrowLeft") irRecap(-1);
   else if (e.key === "Escape") cerrarRecap();
+  else if (e.key === "p" || e.key === "P") $("#rc-pausa").click();
 });
 
 /* ---------- Candado del recap ---------- */
