@@ -456,7 +456,7 @@ function verRecap() {
       const relleno = el("i", "rc-relleno");
       relleno.style.width = (n / max) * 100 + "%";
       pista.append(relleno);
-      li.append(el("strong", "", nombre), pista, el("span", "", `${miles(n)} (${porcentaje(n, d.total)})`));
+      li.append(el("strong", "", nombre), pista, el("span", "", d.total ? `${miles(n)} (${porcentaje(n, d.total)})` : `${miles(n)} ${d.unidad || ""}`.trim()));
       ul.append(li);
     });
     items.push((p.rEl = ul));
