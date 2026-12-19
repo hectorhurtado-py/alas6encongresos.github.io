@@ -90,7 +90,7 @@ nav button[aria-selected="true"] { background: var(--tinta); color: var(--blanco
 #lista li:nth-child(4n) .burbuja { background: var(--amarillo); }
 
 /* Juego */
-.progreso { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .5rem; font-weight: 700; }
+.progreso { scroll-margin-top: .75rem; display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 .5rem; font-weight: 700; }
 .progreso span:last-child { display: inline-block; }
 .barra { height: .7rem; background: var(--blanco); border: 2px solid var(--tinta); border-radius: 99px; overflow: hidden; margin-bottom: 1.25rem; }
 .barra div { height: 100%; background: var(--azul); transition: width .3s; }
@@ -116,10 +116,8 @@ nav button[aria-selected="true"] { background: var(--tinta); color: var(--blanco
 .opciones button.mal { background: var(--fallo); opacity: 1; box-shadow: 0 0 0 4px var(--tinta); }
 
 /* Panel de resultado, pegado abajo para llegar con el pulgar */
+.aviso { position: sticky; bottom: 0; z-index: 5; }
 .resultado {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -142,3 +140,44 @@ nav button[aria-selected="true"] { background: var(--tinta); color: var(--blanco
 /* Efectos */
 .confeti { position: fixed; z-index: 20; width: .6rem; height: .9rem; border-radius: 2px; pointer-events: none; }
 .destello { position: fixed; inset: 0; z-index: 15; pointer-events: none; }
+
+/* Títulos de sección */
+h2 { margin: 0 0 1rem; font: 800 clamp(1.5rem, 6vw, 2rem)/1.1 var(--titulos); letter-spacing: -.02em; }
+h2.sep { margin-top: 2.5rem; }
+
+/* Carrusel de maldiciones */
+.carrusel {
+  margin: 0 -1.25rem;
+  padding: .3rem 0 .6rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+.carrusel::-webkit-scrollbar { display: none; }
+.carrusel.arrastrando { cursor: grabbing; }
+.carrusel:focus-visible { outline: 3px solid var(--azul); outline-offset: -3px; -webkit-mask-image: none; mask-image: none; }
+
+.pista { display: flex; width: max-content; gap: 1rem; padding: 0 1.25rem; }
+
+.maldicion {
+  flex: 0 0 15rem;
+  padding: 1.1rem 1.2rem 1.3rem;
+  background: var(--fondo-c);
+  color: var(--texto-c);
+  border: 2px solid var(--borde-c);
+  border-radius: 1.2rem 1.2rem 1.2rem .25rem;
+}
+.maldicion h3 { margin: 0; font: 800 1.9rem/1 var(--titulos); letter-spacing: -.02em; color: var(--vivo-c); }
+.maldicion p { margin: .7rem 0 0; padding-top: .7rem; border-top: 2px solid var(--borde-c); font-weight: 500; line-height: 1.35; }
+
+/* Cada persona: una escala de tonos (fondo, borde, texto, vivo) */
+.c-morado  { --fondo-c: #e6dcfb; --borde-c: #a98be0; --texto-c: #2e1f55; --vivo-c: #6d45c9; }
+.c-rosa    { --fondo-c: #fbdce8; --borde-c: #ef9bbd; --texto-c: #5a1d37; --vivo-c: #bf2c68; }
+.c-grafito { --fondo-c: #dedfe5; --borde-c: #8a8d99; --texto-c: #24262e; --vivo-c: #4b4f5e; }
+.c-verde   { --fondo-c: #cfe3d6; --borde-c: #6aa183; --texto-c: #12342a; --vivo-c: #1f6a4d; }
+.c-azul    { --fondo-c: #dcedfb; --borde-c: #8bbfe8; --texto-c: #17375a; --vivo-c: #2c6aa8; }

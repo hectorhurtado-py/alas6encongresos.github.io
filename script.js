@@ -125,7 +125,7 @@ function pregunta() {
   const caja = $("#juego");
   caja.replaceChildren();
 
-  const textoAciertos = () => `Aciertos: ${p.puntos}` + (p.racha >= 2 ? `  🔥 ${p.racha}` : "");
+  const textoAciertos = () => `Aciertos: ${p.puntos}` + (p.racha >= 2 ? `, racha de ${p.racha}` : "");
   const contador = el("span", "", textoAciertos());
   const progreso = el("p", "progreso");
   progreso.append(el("span", "", `Frase ${p.i + 1} de ${p.frases.length}`), contador);
@@ -136,7 +136,7 @@ function pregunta() {
 
   const frase = el("p", "burbuja grande", comillas(f.texto));
   const opciones = el("div", "opciones");
-  const aviso = el("div");
+  const aviso = el("div", "aviso");
   aviso.setAttribute("aria-live", "polite");
 
   const botones = opcionesDe(f, validas).map((nombre) => {
@@ -186,7 +186,9 @@ function pregunta() {
 
   caja.append(progreso, barra, frase, opciones, aviso);
   anima(frase, [{ transform: "scale(.92)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], 250);
-  window.scrollTo({ top: 0 });
+  // En pantallas pequeñas, la frase y las opciones pasan a ocupar toda la pantalla
+  if (innerHeight < 800) progreso.scrollIntoView({ block: "start" });
+  else window.scrollTo({ top: 0 });
 }
 
 function fin() {
@@ -212,5 +214,101 @@ function fin() {
   }
   window.scrollTo({ top: 0 });
 }
+
+/* ---------- Carrusel de maldiciones ---------- */
+function iniciarCarrusel() {
+  const marco = $("#carrusel");
+  const pista = $("#pista");
+  const hacerJuego = () =>
+    MALDICIONES.map((m) => {
+      const t = el("article", "maldicion c-" + m.color);
+      t.append(el("h3", "", m.nombre), el("p", "", m.maldicion));
+      return t;
+    });
+
+  pista.append(...hacerJuego());
+  if (quieto) return; // sin movimiento: queda una fila que se desliza a mano
+
+  // Dos copias más para que el bucle no tenga cortes
+  for (let k = 0; k < 2; k++) {
+    const copia = hacerJuego();
+    copia.forEach((t) => t.setAttribute("aria-hidden", "true"));
+    pista.append(...copia);
+  }
+
+  const n = MALDICIONES.length;
+  const VELOCIDAD = 40; // píxeles por segundo
+  let ancho = 0, pos = 0, listo = false, estabaActivo = false, ultimoSet = 0;
+  let encima = false, tocando = false, enfoque = false, arrastrando = false, tAccion = 0;
+  const ahora = () => performance.now();
+  const activo = () => !encima && !tocando && !enfoque && !arrastrando && ahora() - tAccion > 1500;
+
+  // Si el usuario mueve el carrusel (dedo, rueda, teclado), se espera antes de reanudar
+  marco.addEventListener("scroll", () => {
+    if (Math.abs(marco.scrollLeft - ultimoSet) > 1.5) tAccion = ahora();
+  });
+  marco.addEventListener("wheel", () => (tAccion = ahora()), { passive: true });
+  marco.addEventListener("touchstart", () => (tocando = true), { passive: true });
+  const sueltaDedo = () => { tocando = false; tAccion = ahora(); };
+  marco.addEventListener("touchend", sueltaDedo);
+  marco.addEventListener("touchcancel", sueltaDedo);
+  marco.addEventListener("focusin", () => (enfoque = marco.matches(":focus-visible")));
+  marco.addEventListener("focusout", () => { enfoque = false; tAccion = ahora(); });
+
+  // Con el ratón: se pausa al pasar por encima y se arrastra
+  let inicioX = 0, inicioScroll = 0;
+  marco.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") encima = true; });
+  marco.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") { encima = false; tAccion = ahora(); } });
+  marco.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    arrastrando = true;
+    inicioX = e.clientX;
+    inicioScroll = marco.scrollLeft;
+    marco.setPointerCapture(e.pointerId);
+    marco.classList.add("arrastrando");
+  });
+  marco.addEventListener("pointermove", (e) => {
+    if (arrastrando) marco.scrollLeft = inicioScroll - (e.clientX - inicioX);
+  });
+  const sueltaRaton = () => {
+    if (!arrastrando) return;
+    arrastrando = false;
+    tAccion = ahora();
+    marco.classList.remove("arrastrando");
+  };
+  marco.addEventListener("pointerup", sueltaRaton);
+  marco.addEventListener("pointercancel", sueltaRaton);
+
+  let anterior = ahora();
+  function paso(t) {
+    const dt = Math.min(t - anterior, 50);
+    anterior = t;
+    if ($("#frases").hidden) {
+      listo = false; // al volver a la pestaña se recoloca
+    } else if (!listo) {
+      ancho = pista.children[n].offsetLeft - pista.children[0].offsetLeft;
+      if (ancho > 0) {
+        marco.scrollLeft = pos = ancho; // empieza en el juego central
+        ultimoSet = marco.scrollLeft;
+        listo = true;
+      }
+    } else if (activo()) {
+      if (!estabaActivo) {
+        pos = marco.scrollLeft;
+        if (pos < ancho) pos += ancho;
+        else if (pos >= 2 * ancho) pos -= ancho;
+      }
+      pos += (VELOCIDAD * dt) / 1000;
+      if (pos >= 2 * ancho) pos -= ancho;
+      marco.scrollLeft = pos;
+      ultimoSet = marco.scrollLeft;
+    }
+    estabaActivo = listo && activo();
+    requestAnimationFrame(paso);
+  }
+  requestAnimationFrame(paso);
+}
+
+iniciarCarrusel();
 
 if (location.hash === "#juego") mostrar("juego");

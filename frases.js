@@ -48,3 +48,15 @@ const FRASES = [
   { texto: "Ya, pero porfi, dame papel", autor: "Candela" },
   { texto: "Candela de clase", autor: ["Héctor", "Adriana"] },
 ];
+
+// ============================================================
+//  MALDICIONES (las tarjetas que giran encima de las frases)
+//  color: morado, rosa, grafito, verde o azul (paletas en style.css)
+// ============================================================
+const MALDICIONES = [
+  { nombre: "Tyra", color: "morado", maldicion: "MUY propensa a caerse por las escaleras." },
+  { nombre: "Candela", color: "rosa", maldicion: "Nadie le contesta en los grupos." },
+  { nombre: "Héctor", color: "grafito", maldicion: "Si tiene algo que ver con el amor, le sale mal." },
+  { nombre: "Julián", color: "verde", maldicion: "Las cacas de su perro huelen a vómito humano." },
+  { nombre: "Adriana", color: "azul", maldicion: "Alguien eructa cada vez que habla." },
+];
