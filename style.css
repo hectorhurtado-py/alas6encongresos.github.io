@@ -307,3 +307,22 @@ nav button.bloqueado .candado { display: inline-block; }
 .rc-p-azul   { --bg: #dcedfb; --fg: #17375a; }
 .rc-ranking li.oculta { visibility: hidden; }
 .rc-ranking li.previa { opacity: .5; }
+
+/* Recap en pantallas bajas (móvil en horizontal) */
+@media (max-height: 520px) {
+  .rc-cuerpo { gap: .5rem; padding-bottom: .5rem; }
+  .rc-cerrar { margin-top: .3rem; min-height: 2.4rem; padding: .2rem 1rem; }
+  .rc-zona { top: 4rem; }
+  .rc-titulo { font-size: 1.25rem; }
+  .rc-grande { font-size: clamp(1.8rem, 15vh, 3.4rem); }
+  .rc-grande.larga { font-size: clamp(1.3rem, 9vh, 2rem); }
+  .rc-nota { font-size: .9rem; }
+  .rc-ranking { gap: .4rem; }
+  .rc-ranking li { grid-template-columns: 8.4rem 1fr auto; }
+  .rc-ranking span { grid-column: 3; margin: 0; white-space: nowrap; }
+  .rc-ranking li.ganadora { grid-template-columns: 8.4rem 1fr auto; padding: 0; }
+  .rc-ranking li.ganadora strong { font-size: 2rem; margin: 0; white-space: nowrap; }
+  .rc-ranking li.ganadora span { grid-column: 3; font-size: .9rem; }
+  .rc-burbujas { gap: .35rem; }
+  .rc-burbujas .burbuja { padding: .5rem .9rem; font-size: 1.05rem; }
+}
