@@ -47,6 +47,8 @@ const FRASES = [
   { texto: "Héctorfolo de pan", autor: "Candela" },
   { texto: "Ya, pero porfi, dame papel", autor: "Candela" },
   { texto: "Candela de clase", autor: ["Héctor", "Adriana"] },
+  { texto: "Bismillah, Inshallah", autor: "Héctor"}
+  { texto: "¿¿Es real??", autor: ["Julián", "Héctor"]}
 ];
 
 // ============================================================
