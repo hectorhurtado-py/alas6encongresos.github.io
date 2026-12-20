@@ -341,6 +341,16 @@ main #frases > h2 { margin-top: .25rem; }
 .rc-codigo-caja input { background: #14123a; color: #fff; border: 3px solid #fff; }
 .rc-codigo-cancelar { color: #fff; border: 3px solid #fff; }
 
+/* Herramientas de la pregunta semanal (modo desarrollador) */
+.dev-semana { display: grid; gap: .6rem; margin-top: .9rem; }
+.dev-estado { min-height: 1.2rem; margin: 0; font-weight: 700; color: #bfe6ff; }
+.dev-confirmar { display: grid; gap: .6rem; padding: .75rem; background: #14123a; border: 3px solid #ff8fbf; }
+.dev-confirmar[hidden] { display: none; }
+.dev-confirmar-texto { margin: 0; line-height: 1.35; }
+.dev-confirmar input { width: 100%; min-height: 2.75rem; padding: .3rem .7rem; font: 500 1.05rem var(--texto); letter-spacing: .15em; color: #fff; background: #1f1c5c; border: 3px solid #fff; }
+.dev-peligro { background: #ff8fbf; color: #14123a; }
+.dev-boton:disabled { opacity: .45; cursor: default; }
+
 /* ---------- Pantallas pequeñas ---------- */
 @media (max-width: 22.5rem) {
   header, main { padding-left: 1rem; padding-right: 1rem; }

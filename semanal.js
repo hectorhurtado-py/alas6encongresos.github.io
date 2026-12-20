@@ -385,7 +385,7 @@ function fechaSemana(semana) {
   return isNaN(f) ? "" : f.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 }
 
-async function imagenGrafico(res, pregunta, miembros, ausentes, semana) {
+async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan = []) {
   await cargarFuentes();
   const W = 1080, M = 64, DENTRO = 40;
   const personas = miembros.filter((m) => res[m]);
@@ -402,7 +402,7 @@ async function imagenGrafico(res, pregunta, miembros, ausentes, semana) {
   const altoTitulo = titulo.length * 80;
   const altoCab = 70;
   const altoTabla = altoCab + altoFila.reduce((a, b) => a + b, 0);
-  const notas = [ausentes.length ? `${ausentes.join(" y ")} no ha participado esta semana` : "Han votado los cinco", "El número son los votos que ha recibido cada uno. El borde marca lo más votado."];
+  const notas = [faltan.length ? `Resultado parcial: faltan por votar ${faltan.join(" y ")}` : ausentes.length ? `${ausentes.join(" y ")} no ha participado esta semana` : "Han votado los cinco", "El número son los votos que ha recibido cada uno. El borde marca lo más votado."];
 
   const yTitulo = 150;
   const yCard = yTitulo + altoTitulo + 50;
@@ -509,16 +509,16 @@ async function imagenGrafico(res, pregunta, miembros, ausentes, semana) {
   return lienzo;
 }
 
-async function descargarGrafico(boton, res, pregunta, miembros, ausentes, semana) {
+async function descargarGrafico(boton, res, pregunta, miembros, ausentes, semana, faltan = []) {
   if (boton.disabled) return;
   boton.disabled = true;
   const texto = boton.textContent;
   boton.textContent = "Preparando...";
   try {
-    const lienzo = await imagenGrafico(res, pregunta, miembros, ausentes, semana);
+    const lienzo = await imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan);
     const blob = await new Promise((r) => lienzo.toBlob(r, "image/png"));
     if (!blob) throw new Error("sin imagen");
-    const nombre = `pregunta-semanal-${semana}.png`;
+    const nombre = `pregunta-semanal-${semana}${faltan.length ? "-parcial" : ""}.png`;
     const archivo = new File([blob], nombre, { type: "image/png" });
     // En el móvil se abre el menú de compartir (permite "Guardar imagen"); en el ordenador, descarga directa
     let hecho = false;

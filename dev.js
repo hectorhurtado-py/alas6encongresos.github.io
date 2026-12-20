@@ -5,6 +5,8 @@ const CODIGO_DEV = "1309";
 const DIA_MS = 86400000;
 const fmtMadrid = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const fmtDiaISO = new Intl.DateTimeFormat("es-ES", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+const fmtDiaMadrid = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", weekday: "long", day: "numeric", month: "long" });
+const horaMadrid = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const diaISO = (iso) => fmtDiaISO.format(new Date(iso + "T00:00:00Z"));
 const sumarDias = (iso, n) => new Date(Date.parse(iso) + n * DIA_MS).toISOString().slice(0, 10);
 
@@ -35,7 +37,7 @@ function inicioSemanaMadrid(fecha) {
 }
 
 // Tarjetas con lo que hay programado, en orden: la primera es la semana que viene
-function tarjetasProgramadas(prog, idxActual, semanaSrv, lineas) {
+function tarjetasProgramadas(prog, idxActual, semanaSrv, lineas, programado) {
   const caja = el("section", "dev-sec");
   caja.append(el("h3", "", "Próximas preguntas"));
   lineas.push("", "PROXIMAS PREGUNTAS");
@@ -62,15 +64,17 @@ function tarjetasProgramadas(prog, idxActual, semanaSrv, lineas) {
     const cab = el("div", "dev-carta-cab");
     cab.append(el("b", "", k === 0 ? "La semana que viene" : `Dentro de ${k + 1} semanas`), el("span", "", `nº ${idxActual + k + 2}`));
     li.append(cab);
-    const inicio = inicioSemanaMadrid(lunes);
-    li.append(el("p", "dev-carta-fecha", `${diaISO(lunes).replace(/^./, (c) => c.toUpperCase())}, 05:00 (en ${faltaTexto(inicio - Date.now())})`));
+    const auto = programado && programado.semana === lunes;
+    const inicio = auto ? programado.desde : inicioSemanaMadrid(lunes);
+    const cuando = auto ? `${fmtDiaMadrid.format(new Date(inicio))}, ${horaMadrid.format(new Date(inicio))}` : `${diaISO(lunes)}, 05:00`;
+    li.append(el("p", "dev-carta-fecha", `${cuando.replace(/^./, (c) => c.toUpperCase())} (en ${faltaTexto(inicio - Date.now())})` + (auto ? ". Cambio automático programado" : "")));
     li.append(el("p", "dev-carta-texto", q.texto || "(sin texto)"));
     const chips = el("div", "dev-chips");
     ops.forEach((o) => chips.append(el("span", "", String(o))));
     li.append(chips);
     avisos.forEach((a) => li.append(el("p", "dev-aviso", "Revisar: " + a)));
     lista.append(li);
-    lineas.push(`${k === 0 ? "Semana que viene" : "Dentro de " + (k + 1) + " semanas"} (${diaISO(lunes)}): ${q.texto} [${ops.join(" / ")}]${avisos.length ? "  <-- ATENCION: " + avisos.join(", ") : ""}`);
+    lineas.push(`${k === 0 ? "Semana que viene" : "Dentro de " + (k + 1) + " semanas"} (${cuando}${auto ? ", programado" : ""}): ${q.texto} [${ops.join(" / ")}]${avisos.length ? "  <-- ATENCION: " + avisos.join(", ") : ""}`);
   });
   caja.append(lista);
   return caja;
@@ -274,6 +278,11 @@ async function cargarServidor(caja, pos) {
     s.fila("Resultados", srv.revelado ? "ya revelados" : "ocultos");
     s.fila("La semana cierra", textoCierre(srv.cierre) + ` (dentro de ${faltaTexto(srv.cierre - Date.now())})`);
     s.fila("Semana pasada", srv.anterior ? `votaron ${srv.anterior.respondieron.length} de ${srv.miembros.length}` : "sin datos");
+    if (srv.programado && prog && Array.isArray(prog.preguntas)) {
+      const pq = prog.preguntas[Math.round((Date.parse(srv.programado.semana) - Date.parse(prog.inicio)) / (7 * DIA_MS))];
+      const t = srv.programado.desde;
+      s.fila("Cambio automático", `${fmtDiaMadrid.format(new Date(t))}, ${horaMadrid.format(new Date(t))} (en ${faltaTexto(t - Date.now())}): ${pq ? pq.texto : "SIN PREGUNTA PARA ESA SEMANA"}`, !pq);
+    }
   }
 
   if (prog && Array.isArray(prog.preguntas)) {
@@ -297,10 +306,123 @@ async function cargarServidor(caja, pos) {
   let cartas = null;
   if (prog && Array.isArray(prog.preguntas)) {
     const idx = Math.round((Date.parse(semanaSrv) - Date.parse(prog.inicio)) / (7 * DIA_MS));
-    cartas = tarjetasProgramadas(prog, idx, semanaSrv, lineasCartas);
+    cartas = tarjetasProgramadas(prog, idx, semanaSrv, lineasCartas, srv ? srv.programado : null);
   }
+  if (srv && srv.pregunta) s.s.append(herramientasSemana(srv, prog));
   dev.informe.splice(pos, 0, ...lineas, ...lineasCartas);
   if (cartas) caja.replaceWith(s.s, cartas); else caja.replaceWith(s.s);
+}
+
+/* ---------- Herramientas de la pregunta semanal ---------- */
+const ERRORES_DEV = {
+  codigo: "El código del grupo no es correcto",
+  codigo_dev: "Código de desarrollador incorrecto",
+  demasiados_intentos: "Demasiados intentos. Espera una hora y vuelve a probar",
+  sin_pregunta: "No hay más preguntas programadas. Añade más en preguntas.json",
+  ya_cambiada: "La pregunta ya había cambiado. Actualiza el panel",
+  origen: "Esta web no tiene permiso para hacer esto",
+};
+
+async function llamarDev(ruta, extra) {
+  const r = await llamar(ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ codigo: CODIGO_GRUPO, dev: CODIGO_DEV, ...extra }) });
+  return r;
+}
+
+function herramientasSemana(srv, prog) {
+  const caja = el("div", "dev-semana");
+  const estado = el("p", "dev-estado");
+  estado.setAttribute("role", "status");
+  const idx = prog && Array.isArray(prog.preguntas) ? Math.round((Date.parse(srv.semana) - Date.parse(prog.inicio)) / (7 * DIA_MS)) : -1;
+  const siguiente = idx >= 0 ? prog.preguntas[idx + 1] : null;
+
+  const confirmar = el("form", "dev-confirmar");
+  confirmar.hidden = true;
+  confirmar.setAttribute("aria-label", "Confirmar adelanto de la pregunta");
+
+  const fila = botones([
+    ["Descargar gráfico ahora", (b) => descargarParcial(b, estado)],
+    ["Adelantar a la siguiente pregunta", () => {
+      confirmar.hidden = !confirmar.hidden;
+      if (!confirmar.hidden) { estado.textContent = ""; confirmar.querySelector("input").focus(); }
+    }],
+  ]);
+  fila.querySelectorAll("button")[1].disabled = !siguiente;
+  caja.append(fila);
+  if (!siguiente) caja.append(el("p", "dev-aviso", "No hay pregunta siguiente en preguntas.json, así que no se puede adelantar"));
+
+  if (siguiente) {
+    const aviso = el("p", "dev-confirmar-texto");
+    aviso.append(el("b", "", "Esto cambia la pregunta para todos, ahora mismo. "));
+    aviso.append(`«${srv.pregunta.texto}» pasa a semana anterior con los votos que tenga y sale «${siguiente.texto}». Desde la web no se puede deshacer.`);
+    const campo = el("input");
+    campo.type = "password";
+    campo.inputMode = "numeric";
+    campo.autocomplete = "off";
+    campo.maxLength = 8;
+    campo.placeholder = "Código de desarrollador";
+    campo.setAttribute("aria-label", "Código de desarrollador para confirmar");
+    const si = el("button", "dev-boton dev-peligro", "Adelantar ahora");
+    si.type = "submit";
+    const no = el("button", "dev-boton", "Cancelar");
+    no.type = "button";
+    no.onclick = () => { confirmar.hidden = true; campo.value = ""; };
+    const botonesC = el("div", "dev-botones");
+    botonesC.append(si, no);
+    confirmar.append(aviso, campo, botonesC);
+    confirmar.onsubmit = async (e) => {
+      e.preventDefault();
+      if (si.disabled) return;
+      if (campo.value.trim() !== CODIGO_DEV) {
+        estado.textContent = "Código de desarrollador incorrecto";
+        campo.value = "";
+        anima(confirmar, SACUDIDA, 350);
+        vibrar([30, 40, 30]);
+        campo.focus();
+        return;
+      }
+      si.disabled = true;
+      si.textContent = "Adelantando";
+      estado.textContent = "";
+      try {
+        const r = await llamarDev("/api/dev/adelantar", { semana: srv.semana });
+        if (r.ok && r.cuerpo && r.cuerpo.ok) {
+          vibrar([20, 40, 20]);
+          sem.clave = "";
+          cargarSemana(false);
+          pintarPanel();
+          return;
+        }
+        estado.textContent = (r.cuerpo && ERRORES_DEV[r.cuerpo.error]) || "No se ha podido adelantar la pregunta";
+      } catch (err) {
+        estado.textContent = "Sin conexión con el servidor, inténtalo de nuevo";
+      }
+      si.disabled = false;
+      si.textContent = "Adelantar ahora";
+    };
+    caja.append(confirmar);
+  }
+  caja.append(estado);
+  return caja;
+}
+
+async function descargarParcial(boton, estado) {
+  if (boton.disabled) return;
+  estado.textContent = "";
+  boton.disabled = true;
+  const texto = boton.textContent;
+  boton.textContent = "Pidiendo los votos...";
+  let r = null;
+  try { r = await llamarDev("/api/dev/parcial", {}); } catch (e) { /* sin conexión */ }
+  boton.disabled = false;
+  boton.textContent = texto;
+  if (!r || !r.ok || !r.cuerpo || !r.cuerpo.resultados) {
+    estado.textContent = !r ? "Sin conexión con el servidor, inténtalo de nuevo" : (r.cuerpo && ERRORES_DEV[r.cuerpo.error]) || "No se han podido pedir los votos";
+    return;
+  }
+  const d = r.cuerpo;
+  if (!d.respondieron.length) { estado.textContent = "Todavía no ha votado nadie, no hay nada que dibujar"; return; }
+  estado.textContent = d.faltan.length ? `Resultado parcial: ${d.respondieron.length} votaron, faltan ${d.faltan.join(" y ")}` : "Han votado todos, es el resultado completo";
+  await descargarGrafico(boton, d.resultados, d.pregunta, d.miembros, d.ausentes, d.semana, d.faltan);
 }
 
 /* ---------- Herramientas ---------- */

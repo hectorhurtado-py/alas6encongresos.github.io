@@ -3,9 +3,9 @@
   "preguntas": [
     {"texto": "Si cada uno del grupo fuera un día de la semana, ¿cuál sería?", "opciones": ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]},
     {"texto": "¿Qué se llevaría cada uno a una isla desierta?", "opciones": ["Un libro / manga", "Un mp3 con Música descargada", "Móvil sin datos dopaminia", "Un instrumento", "Un arco para cazar"]},
+    {"texto": "Si cada uno fuera una asignatura, ¿cuál sería?", "opciones": ["Matemáticas", "Lengua", "Educación Física", "Historia", "Música", "Tecnología", "Inglés"]},
     {"texto": "Si cada uno fuera un animal, ¿cuál sería?", "opciones": ["Gato", "Perro", "Mono", "Búho", "Zorro", "Oso", "Delfín", "Pato"]},
     {"texto": "Si cada uno fuera una comida, ¿cuál sería?", "opciones": ["Pizza", "Paella", "Tortilla", "Sushi", "Hamburguesa", "Helado", "Ensalada"]},
-    {"texto": "Si cada uno fuera una asignatura, ¿cuál sería?", "opciones": ["Matemáticas", "Lengua", "Educación Física", "Historia", "Música", "Tecnología", "Inglés"]},
     {"texto": "¿Qué profesión tendría cada uno en el futuro?", "opciones": ["Médico", "Profesor", "Youtuber", "Policía", "Chef", "Artista", "Piloto", "Abogado"]},
     {"texto": "Si cada uno fuera una estación del año, ¿cuál sería?", "opciones": ["Primavera", "Verano", "Otoño", "Invierno"]},
     {"texto": "Si cada uno fuera una hora del día, ¿cuál sería?", "opciones": ["Amanecer", "Media mañana", "Mediodía", "Siesta", "Tarde", "Atardecer", "Noche", "Madrugada"]},
