@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ece8fe">
+  <meta name="theme-color" content="#14123a">
   <title>Frases del grupo</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,14 +11,16 @@
   <script>
     // VERSIÓN: cambia este número cada vez que subas archivos nuevos.
     // Así el navegador descarga las copias nuevas y nadie ve versiones antiguas.
-    var V = "21";
+    var V = "22";
     document.write('<link rel="stylesheet" href="style.css?v=' + V + '">');
+    document.write('<link rel="stylesheet" href="arcade.css?v=' + V + '">');
   </script>
 </head>
 <body>
   <header>
     <h1 id="titulo">Frases del grupo</h1>
     <p>Todo lo que se ha dicho por aquí. A ver si te acuerdas de quién lo dijo.</p>
+    <section id="elenco" class="elenco" aria-label="Las maldiciones del grupo"></section>
     <nav role="tablist" aria-label="Secciones">
       <button role="tab" id="tab-frases" aria-selected="true">Todas las frases</button>
       <button role="tab" id="tab-juego" aria-selected="false">¿Quién dijo esto?</button>
@@ -38,12 +40,7 @@
 
   <main>
     <section id="frases" role="tabpanel" aria-labelledby="tab-frases">
-      <h2>Las maldiciones</h2>
-      <div id="carrusel" class="carrusel" tabindex="0" role="region" aria-label="Maldiciones del grupo">
-        <div id="pista" class="pista"></div>
-      </div>
-
-      <h2 class="sep">Las frases</h2>
+      <h2>Las frases</h2>
       <button id="btn-azar" class="boton">Frase aleatoria</button>
       <p id="azar" class="burbuja grande" aria-live="polite" hidden></p>
       <ul id="lista"></ul>
@@ -75,7 +72,7 @@
   </div>
 
   <script>
-    ["frases", "recap", "script", "tarjeta", "semanal", "dev"].forEach(function (n) {
+    ["frases", "recap", "script", "arcade", "tarjeta", "semanal", "dev"].forEach(function (n) {
       document.write('<script src="' + n + '.js?v=' + V + '"><\/script>');
     });
   </script>

@@ -114,6 +114,7 @@ function pintarSemana() {
     if (d.revelado) {
       partes.push(el("p", "sm-sub", textoVotaron(d)));
       partes.push(grafico(d.resultados, d.pregunta, d.miembros, d.ausentes, d.semana));
+      partes.push(el("h3", "sm-h3", "Quién ha votado qué"));
       partes.push(resultados(d.resultados, d.pregunta, d.miembros, true, d.semana));
     } else if (sem.quien && d.respondieron.includes(sem.quien) && !sem.editando) {
       partes.push(esperando(d));
@@ -143,8 +144,9 @@ function formulario(d) {
     cont.append(el("h3", "sm-h3", "¿Quién eres?"));
     const fila = el("div", "sm-quien");
     d.miembros.forEach((m) => {
-      const b = el("button", "sm-opcion", m);
+      const b = el("button", "sm-opcion sm-persona");
       b.type = "button";
+      b.append(cara(m), el("span", "sm-nom", m));
       if (d.respondieron.includes(m)) b.append(el("small", "", "ya votó"));
       b.onclick = () => {
         sem.quien = m;
@@ -160,7 +162,7 @@ function formulario(d) {
 
   const yo = sem.quien;
   const cab = el("div", "sm-yo");
-  cab.append(el("span", "", "Votando como "), el("b", "", yo));
+  cab.append(cara(yo, "mini"), el("span", "", "Votando como "), el("b", "", yo));
   const cambiar = el("button", "sm-enlace", "No soy " + yo);
   cambiar.type = "button";
   cambiar.onclick = () => { memoria.borrar("semanal_quien"); sem.quien = null; sem.elegidos = {}; sem.editando = false; pintarSemana(); };
@@ -182,7 +184,9 @@ function formulario(d) {
   const pasos = el("div", "sm-pasos");
   otros.forEach((o, n) => {
     const caja = el("fieldset", "sm-caja sm-c" + (n % 4));
-    caja.append(el("legend", "", o));
+    const leyenda = el("legend");
+    leyenda.append(cara(o, "mini"), el("span", "", o));
+    caja.append(leyenda);
     const rejilla = el("div", "sm-opciones");
     d.pregunta.opciones.forEach((op) => {
       const b = el("button", "sm-opcion", op);
@@ -256,7 +260,9 @@ function esperando(d) {
     const ya = d.respondieron.includes(m);
     const fuera = !ya && ausentes.includes(m);
     const li = el("li", ya ? "hecho" : "falta");
-    li.append(el("span", "", m), el("b", "", ya ? "Ha votado" : fuera ? "No participa" : "Falta"));
+    const quien = el("span", "sm-quien-fila");
+    quien.append(cara(m, "mini"), el("span", "", m));
+    li.append(quien, el("b", "", ya ? "Ha votado" : fuera ? "No participa" : "Falta"));
     lista.append(li);
   });
   c.append(lista);
@@ -273,12 +279,53 @@ function textoVotaron(d) {
   return aus.length ? `Han votado todos menos ${aus.join(" y ")}` : "Han votado los cinco";
 }
 
+// Una línea por persona: qué opción le ha tocado, o "Empate" si hay varias igual de votadas
+function tiraGanadores(res, miembros) {
+  const lista = el("ul", "sm-tira");
+  miembros.forEach((m) => {
+    const r = res[m];
+    if (!r) return;
+    const { max, nombres } = ganadores(r.conteo);
+    const li = el("li", "sm-tira-item" + (nombres.length === 1 ? "" : " empate"));
+    li.append(cara(m, "mini"));
+    const quien = el("span", "sm-tira-quien", m);
+    let gran, peque;
+    if (!nombres.length) { gran = "Sin votos"; peque = ""; }
+    else if (nombres.length === 1) { gran = nombres[0]; peque = `${max} ${max === 1 ? "voto" : "votos"}`; }
+    else if (nombres.length === 2) { gran = "Empate"; peque = nombres.join(" y "); }
+    else { gran = "Empate"; peque = max === 1 ? "Todos distintos" : `${nombres.length} opciones a ${max}`; }
+    const res2 = el("span", "sm-tira-res");
+    res2.append(el("b", "", gran));
+    if (peque) res2.append(el("small", "", peque));
+    li.append(quien, res2);
+    lista.append(li);
+  });
+  return lista;
+}
+
+// Cómo leer la tabla, con un ejemplo de cada símbolo
+function leyendaGrafico() {
+  const c = el("div", "sm-leyenda");
+  c.append(el("p", "", "Cada fila es una opción. Cada columna es la persona sobre la que se ha votado. El número son los votos que ha recibido esa persona con esa opción."));
+  const claves = el("ul", "sm-claves");
+  [["sm-celda", "2", "votos"], ["sm-celda gana", "3", "lo más votado"], ["sm-celda cero", "", "ninguno"]].forEach(([clase, n, texto]) => {
+    const li = el("li");
+    li.append(el("span", clase, n), el("span", "", texto));
+    claves.append(li);
+  });
+  c.append(claves);
+  return c;
+}
+
 // Gráfico: una fila por opción y una columna por persona; cada casilla cuenta cuántos votos recibió
 // esa persona con esa opción. La opción (u opciones) más votada de cada persona va marcada.
 function grafico(res, pregunta, miembros, ausentes, semana) {
   const caja = el("section", "sm-grafico");
   caja.setAttribute("aria-label", "Gráfico de resultados");
-  caja.append(el("h3", "sm-h3", "Así ha quedado"));
+  caja.append(el("h3", "sm-h3", "Lo más votado de cada uno"));
+  caja.append(tiraGanadores(res, miembros));
+  caja.append(el("h3", "sm-h3", "Todos los votos"));
+  caja.append(leyendaGrafico());
   const largas = pregunta.opciones.some((o) => o.length > 12);
   const tabla = el("table", "sm-tabla" + (largas ? " largas" : ""));
   const cab = el("tr");
@@ -292,7 +339,7 @@ function grafico(res, pregunta, miembros, ausentes, semana) {
     if (g.max > tope) tope = g.max;
     const th = el("th");
     th.scope = "col";
-    th.append(el("span", "corto", m.slice(0, 3)), el("span", "largo", m));
+    th.append(cara(m, "mini"), el("span", "corto", m.slice(0, 3)), el("span", "largo", m));
     th.title = m;
     cab.append(th);
   });
@@ -323,9 +370,8 @@ function grafico(res, pregunta, miembros, ausentes, semana) {
   tabla.append(cuerpo);
   caja.append(tabla);
   const nota = [];
-  nota.push("El número son los votos que ha recibido cada uno. El borde marca lo más votado");
   if (ausentes && ausentes.length) nota.push(`${ausentes.join(" y ")} no ha participado esta semana, así que no ha votado`);
-  caja.append(el("p", "sm-nota", nota.join(". ")));
+  if (nota.length) caja.append(el("p", "sm-nota", nota.join(". ")));
   const boton = el("button", "boton sm-imagen", "Descargar imagen");
   boton.type = "button";
   boton.onclick = () => descargarGrafico(boton, res, pregunta, miembros, ausentes || [], semana);
@@ -506,7 +552,9 @@ function tarjeta(m, r, opciones, n) {
   const t = el("article", "sm-res sm-c" + (n % 4));
   const { max, nombres } = ganadores(r.conteo);
   const cab = el("div", "sm-res-cab");
-  cab.append(el("h3", "", m));
+  const nombre = el("h3", "sm-nombre");
+  nombre.append(cara(m, "mini"), el("span", "", m));
+  cab.append(nombre);
   cab.append(el("span", "sm-total", r.votos.length ? `${r.votos.length} ${r.votos.length === 1 ? "voto" : "votos"}` : "Sin votos"));
   t.append(cab);
   if (nombres.length) {

@@ -7,6 +7,8 @@
 //  enJuego: pon false para que salga en la lista pero NO en el juego
 //  nota:    comentario que aparece tras responder (solo si hay una única
 //           respuesta válida)
+//  recap:   (opcional) etiqueta para que la frase salga en una diapositiva
+//           del recap, por ejemplo recap: "espiritual"
 //  opciones: (opcional) lista fija de 4 respuestas, si no quieres que se
 //           generen solas
 // ============================================================
@@ -26,7 +28,7 @@ const PROB_OCASIONAL = 0.3;
 const RONDAS = 0;
 
 const FRASES = [
-  { texto: "Oh, estás haciendo magia", autor: "Un meme de TikTok", nota: "Era un meme de TikTok." },
+  { texto: "Oh, estás haciendo magia", autor: "Un meme de TikTok", nota: "Era un meme de TikTok.", recap: "espiritual" },
   { texto: "Julián mogged", autor: "Candela" },
   { texto: "Monjo mi casita", autor: "Héctor" },
   { texto: "Yo no sé de política", autor: "Candela" },
@@ -34,7 +36,7 @@ const FRASES = [
   { texto: "67!!!!!!", autor: "Ángel" },
   { texto: "Tema Isabel", autor: "Candela" },
   { texto: "Julián PP", autor: "Candela" },
-  { texto: "¿Qué opináis de Dios?", autor: "Una pareja del parque patos", nota: "Nos lo preguntó una pareja en el parque patos." },
+  { texto: "¿Qué opináis de Dios?", autor: "Una pareja del parque patos", nota: "Nos lo preguntó una pareja en el parque patos.", recap: "espiritual" },
   { texto: "Dopaminia y Hepotirmio", autor: "Héctor" },
   { texto: "FP de moggeo", autor: "Candela" },
   { texto: "Ángel García te amo 4x", autor: "Tyra" },
@@ -47,7 +49,7 @@ const FRASES = [
   { texto: "Héctorfolo de pan", autor: "Candela" },
   { texto: "Ya, pero porfi, dame papel", autor: "Candela" },
   { texto: "Candela de clase", autor: ["Héctor", "Adriana"] },
-  { texto: "Bismillah, Inshallah", autor: "Héctor" },
+  { texto: "Bismillah, Inshallah", autor: "Héctor", recap: "espiritual" },
   { texto: "¿¿Es real??", autor: ["Julián", "Héctor"] },
   { texto: "Referencia", autor: "Héctor" },
   { texto: "te corto la tijera", autor: "Adriana" },
@@ -59,7 +61,7 @@ const FRASES = [
 //  color: morado, rosa, grafito, verde o azul (paletas en style.css)
 // ============================================================
 const MALDICIONES = [
-  { nombre: "Tyra", color: "morado", maldicion: "MUY propensa a caerse por las escaleras." },
+  { nombre: "Tyra", color: "morado", maldicion: "Nadie nunca le cuenta lo que pasa." },
   { nombre: "Candela", color: "rosa", maldicion: "Nadie le contesta en los grupos." },
   { nombre: "Héctor", color: "grafito", maldicion: "Si tiene algo que ver con el amor, le sale mal." },
   { nombre: "Julián", color: "verde", maldicion: "Las cacas de su perro huelen a vómito humano." },
