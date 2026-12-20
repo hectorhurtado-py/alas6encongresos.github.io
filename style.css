@@ -606,3 +606,5 @@ nav button.bloqueado .candado { display: inline-block; }
   .sm-tabla thead td { width: 26%; }
   .sm-celda, .sm-celda.cero { min-height: 2.4rem; }
 }
+.sm-imagen { display: block; width: 100%; margin-top: .9rem; }
+.sm-imagen:disabled { opacity: .6; cursor: default; }

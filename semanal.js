@@ -113,7 +113,7 @@ function pintarSemana() {
     partes.push(q);
     if (d.revelado) {
       partes.push(el("p", "sm-sub", textoVotaron(d)));
-      partes.push(grafico(d.resultados, d.pregunta, d.miembros, d.ausentes));
+      partes.push(grafico(d.resultados, d.pregunta, d.miembros, d.ausentes, d.semana));
       partes.push(resultados(d.resultados, d.pregunta, d.miembros, true, d.semana));
     } else if (sem.quien && d.respondieron.includes(sem.quien) && !sem.editando) {
       partes.push(esperando(d));
@@ -275,7 +275,7 @@ function textoVotaron(d) {
 
 // Gráfico: una fila por opción y una columna por persona; cada casilla cuenta cuántos votos recibió
 // esa persona con esa opción. La opción (u opciones) más votada de cada persona va marcada.
-function grafico(res, pregunta, miembros, ausentes) {
+function grafico(res, pregunta, miembros, ausentes, semana) {
   const caja = el("section", "sm-grafico");
   caja.setAttribute("aria-label", "Gráfico de resultados");
   caja.append(el("h3", "sm-h3", "Así ha quedado"));
@@ -326,7 +326,174 @@ function grafico(res, pregunta, miembros, ausentes) {
   nota.push("El número son los votos que ha recibido cada uno. El borde marca lo más votado");
   if (ausentes && ausentes.length) nota.push(`${ausentes.join(" y ")} no ha participado esta semana, así que no ha votado`);
   caja.append(el("p", "sm-nota", nota.join(". ")));
+  const boton = el("button", "boton sm-imagen", "Descargar imagen");
+  boton.type = "button";
+  boton.onclick = () => descargarGrafico(boton, res, pregunta, miembros, ausentes || [], semana);
+  caja.append(boton);
   return caja;
+}
+
+/* ---------- Imagen del gráfico (para guardar o compartir) ---------- */
+function fechaSemana(semana) {
+  const f = new Date(semana + "T12:00:00");
+  return isNaN(f) ? "" : f.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
+}
+
+async function imagenGrafico(res, pregunta, miembros, ausentes, semana) {
+  await cargarFuentes();
+  const W = 1080, M = 64, DENTRO = 40;
+  const personas = miembros.filter((m) => res[m]);
+  const medidor = document.createElement("canvas").getContext("2d");
+
+  // Medidas: columna de etiquetas, columnas de personas y alto de cada fila
+  const anchoCol = 126;
+  const anchoEtiq = W - 2 * M - 2 * DENTRO - personas.length * anchoCol;
+  medidor.font = `500 36px ${FUENTE_TEXTO}`;
+  const etiquetas = pregunta.opciones.map((o) => partirLineas(medidor, o, anchoEtiq - 16));
+  const altoFila = etiquetas.map((l) => Math.max(104, l.length * 44 + 28));
+  medidor.font = `800 70px ${FUENTE_TITULOS}`;
+  const titulo = partirLineas(medidor, pregunta.texto, W - 2 * M);
+  const altoTitulo = titulo.length * 80;
+  const altoCab = 70;
+  const altoTabla = altoCab + altoFila.reduce((a, b) => a + b, 0);
+  const notas = [ausentes.length ? `${ausentes.join(" y ")} no ha participado esta semana` : "Han votado los cinco", "El número son los votos que ha recibido cada uno. El borde marca lo más votado."];
+
+  const yTitulo = 150;
+  const yCard = yTitulo + altoTitulo + 50;
+  const altoCard = DENTRO * 2 + altoTabla;
+  const yNotas = yCard + altoCard + 56;
+  medidor.font = `500 34px ${FUENTE_TEXTO}`;
+  const lineasNota = partirLineas(medidor, notas[1], W - 2 * M);
+  const H = yNotas + 78 + lineasNota.length * 44 + 190;
+
+  const lienzo = document.createElement("canvas");
+  lienzo.width = W;
+  lienzo.height = H;
+  const ctx = lienzo.getContext("2d");
+  ctx.fillStyle = "#ece8fe";
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#3b3ff0";
+  ctx.globalAlpha = 0.09;
+  [[W + 80, 200, 330], [-50, H * 0.62, 240], [W * 0.8, H + 10, 190]].forEach(([cx, cy, r]) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); });
+  ctx.globalAlpha = 1;
+
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+  ctx.fillStyle = TINTA;
+  ctx.font = `700 34px ${FUENTE_TEXTO}`;
+  espaciado(ctx, 3);
+  ctx.globalAlpha = 0.65;
+  ctx.fillText("PREGUNTA DE LA SEMANA", M, 96);
+  ctx.globalAlpha = 1;
+  espaciado(ctx, -1);
+  ctx.font = `800 70px ${FUENTE_TITULOS}`;
+  titulo.forEach((l, i) => ctx.fillText(l, M, yTitulo + 62 + i * 80));
+  espaciado(ctx, 0);
+
+  // Tarjeta blanca con la tabla
+  ctx.fillStyle = "#ffffff";
+  rectRedondo(ctx, M, yCard, W - 2 * M, altoCard, 44);
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = TINTA;
+  ctx.stroke();
+
+  const x0 = M + DENTRO, y0 = yCard + DENTRO;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = `700 29px ${FUENTE_TEXTO}`;
+  ctx.fillStyle = TINTA;
+  personas.forEach((m, j) => ctx.fillText(m, x0 + anchoEtiq + j * anchoCol + anchoCol / 2, y0 + altoCab / 2 - 6));
+
+  const ganan = {};
+  let tope = 1;
+  personas.forEach((m) => {
+    const g = ganadores(res[m].conteo);
+    ganan[m] = g.max ? g.nombres : [];
+    if (g.max > tope) tope = g.max;
+  });
+  let y = y0 + altoCab;
+  pregunta.opciones.forEach((o, i) => {
+    const h = altoFila[i];
+    ctx.textAlign = "left";
+    ctx.font = `500 36px ${FUENTE_TEXTO}`;
+    ctx.fillStyle = TINTA;
+    const l = etiquetas[i];
+    l.forEach((t, k) => ctx.fillText(t, x0 + 4, y + h / 2 + (k - (l.length - 1) / 2) * 44));
+    personas.forEach((m, j) => {
+      const n = res[m].conteo[o] || 0;
+      const cx = x0 + anchoEtiq + j * anchoCol + anchoCol / 2;
+      const cy = y + h / 2;
+      if (!n) {
+        ctx.fillStyle = "rgba(28, 26, 51, 0.2)";
+        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+        return;
+      }
+      const fuerza = 0.25 + 0.75 * n / tope;
+      const lado = 92;
+      ctx.fillStyle = `rgba(59, 63, 240, ${fuerza.toFixed(2)})`;
+      rectRedondo(ctx, cx - lado / 2, cy - lado / 2 + 2, lado, lado - 8, 24);
+      ctx.fill();
+      if (ganan[m].includes(o)) { ctx.lineWidth = 6; ctx.strokeStyle = TINTA; ctx.stroke(); }
+      ctx.fillStyle = fuerza < 0.55 ? TINTA : "#ffffff";
+      ctx.textAlign = "center";
+      ctx.font = `800 48px ${FUENTE_TITULOS}`;
+      ctx.fillText(String(n), cx, cy - 1);
+    });
+    y += h;
+  });
+
+  // Notas y pie
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = TINTA;
+  ctx.font = `700 40px ${FUENTE_TEXTO}`;
+  ctx.fillText(notas[0], M, yNotas + 20);
+  ctx.font = `500 34px ${FUENTE_TEXTO}`;
+  ctx.globalAlpha = 0.7;
+  lineasNota.forEach((t, i) => ctx.fillText(t, M, yNotas + 78 + i * 44));
+  if (typeof NOMBRE_GRUPO === "string") {
+    ctx.font = `600 34px ${FUENTE_TEXTO}`;
+    ctx.textAlign = "center";
+    ctx.globalAlpha = 0.6;
+    const f = fechaSemana(semana);
+    ctx.fillText(f ? `${NOMBRE_GRUPO}  ·  Semana del ${f}` : NOMBRE_GRUPO, W / 2, H - 80);
+  }
+  ctx.globalAlpha = 1;
+  return lienzo;
+}
+
+async function descargarGrafico(boton, res, pregunta, miembros, ausentes, semana) {
+  if (boton.disabled) return;
+  boton.disabled = true;
+  const texto = boton.textContent;
+  boton.textContent = "Preparando...";
+  try {
+    const lienzo = await imagenGrafico(res, pregunta, miembros, ausentes, semana);
+    const blob = await new Promise((r) => lienzo.toBlob(r, "image/png"));
+    if (!blob) throw new Error("sin imagen");
+    const nombre = `pregunta-semanal-${semana}.png`;
+    const archivo = new File([blob], nombre, { type: "image/png" });
+    // En el móvil se abre el menú de compartir (permite "Guardar imagen"); en el ordenador, descarga directa
+    let hecho = false;
+    if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [archivo] })) {
+      try { await navigator.share({ files: [archivo] }); hecho = true; } catch (e) { if (e && e.name === "AbortError") hecho = true; }
+    }
+    if (!hecho) {
+      const url = URL.createObjectURL(blob);
+      const a = el("a");
+      a.href = url;
+      a.download = nombre;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    }
+    boton.textContent = "Imagen lista";
+  } catch (e) {
+    boton.textContent = "No se pudo crear la imagen";
+  }
+  setTimeout(() => { boton.textContent = texto; boton.disabled = false; }, 1800);
 }
 
 function ganadores(conteo) {
@@ -402,7 +569,7 @@ function bloqueSemana(s, miembros, abierta) {
   const n = s.respondieron.length;
   const aus = s.ausentes || [];
   det.append(el("p", "sm-sub", n === 0 ? "Nadie votó esta semana" : `Votaron ${n} de ${miembros.length}` + (aus.length ? `. ${aus.join(" y ")} no participa` : "")));
-  if (n) det.append(grafico(s.resultados, s.pregunta, miembros, aus), resultados(s.resultados, s.pregunta, miembros, false, s.semana));
+  if (n) det.append(grafico(s.resultados, s.pregunta, miembros, aus, s.semana), resultados(s.resultados, s.pregunta, miembros, false, s.semana));
   return det;
 }
 
