@@ -608,3 +608,16 @@ nav button.bloqueado .candado { display: inline-block; }
 }
 .sm-imagen { display: block; width: 100%; margin-top: .9rem; }
 .sm-imagen:disabled { opacity: .6; cursor: default; }
+
+/* Panel de desarrollador: tarjetas de las próximas preguntas */
+.dev-cartas { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .6rem; }
+.dev-carta { padding: .75rem .85rem; background: var(--fondo); border: 2px solid var(--tinta); border-radius: .9rem; }
+.dev-carta.con-aviso { border-color: #a3123a; }
+.dev-carta-cab { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; }
+.dev-carta-cab b { font: 800 .95rem/1.1 var(--titulos); }
+.dev-carta-cab span { font-weight: 700; opacity: .6; }
+.dev-carta-fecha { margin: .2rem 0 .45rem; font-size: .8rem; opacity: .7; }
+.dev-carta-texto { margin: 0 0 .5rem; font-weight: 700; line-height: 1.3; }
+.dev-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.dev-chips span { padding: .15rem .55rem; font-size: .78rem; font-weight: 600; background: var(--blanco); border: 1.5px solid var(--tinta); border-radius: 99px; }
+.dev-carta .dev-aviso { margin: .4rem 0 0; font-size: .8rem; color: #a3123a; font-weight: 700; }

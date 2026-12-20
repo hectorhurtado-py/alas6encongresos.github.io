@@ -23,6 +23,59 @@ function faltaTexto(ms) {
   return d ? `${d} d ${h} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
 }
 
+// Instante (ms) en que empieza la semana que abre el lunes `fecha` (AAAA-MM-DD): las 05:00 de España
+function inicioSemanaMadrid(fecha) {
+  const [y, m, d] = fecha.split("-").map(Number);
+  const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const local = (t) => { const p = Object.fromEntries(fmt.formatToParts(new Date(t)).map((x) => [x.type, x.value])); return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute); };
+  const guess = Date.UTC(y, m - 1, d, 5);
+  let inst = guess - (local(guess) - guess);
+  inst = guess - (local(inst) - inst);
+  return inst;
+}
+
+// Tarjetas con lo que hay programado, en orden: la primera es la semana que viene
+function tarjetasProgramadas(prog, idxActual, semanaSrv, lineas) {
+  const caja = el("section", "dev-sec");
+  caja.append(el("h3", "", "Próximas preguntas"));
+  lineas.push("", "PROXIMAS PREGUNTAS");
+  const futuras = prog.preguntas.slice(idxActual + 1);
+  if (!futuras.length) {
+    caja.append(el("p", "dev-aviso", "No queda ninguna pregunta programada. Hay que añadirlas a preguntas.json"));
+    lineas.push("Sin preguntas programadas  <-- ATENCION");
+    return caja;
+  }
+  const resumen = el("p", "dev-cargando", `${futuras.length} ${futuras.length === 1 ? "semana programada" : "semanas programadas"}. Cada lunes a las 05:00 la primera pasa a ser la pregunta de la semana y las demás suben un puesto, sin tocar nada`);
+  caja.append(resumen);
+  const lista = el("ol", "dev-cartas");
+  futuras.forEach((q, k) => {
+    const lunes = sumarDias(semanaSrv, 7 * (k + 1));
+    const avisos = [];
+    if (typeof q.texto !== "string" || !q.texto.trim()) avisos.push("falta el texto");
+    else if (q.texto.length > 200) avisos.push("el texto pasa de 200 letras y se cortaría");
+    const ops = Array.isArray(q.opciones) ? q.opciones : [];
+    if (ops.length < 2) avisos.push("necesita al menos 2 opciones");
+    if (ops.length > 12) avisos.push("tiene más de 12 opciones y el servidor la rechazaría");
+    if (new Set(ops.map((o) => String(o).trim().toLowerCase())).size !== ops.length) avisos.push("hay opciones repetidas");
+    if (ops.some((o) => String(o).length > 40)) avisos.push("alguna opción pasa de 40 letras y se cortaría");
+    const li = el("li", "dev-carta" + (avisos.length ? " con-aviso" : ""));
+    const cab = el("div", "dev-carta-cab");
+    cab.append(el("b", "", k === 0 ? "La semana que viene" : `Dentro de ${k + 1} semanas`), el("span", "", `nº ${idxActual + k + 2}`));
+    li.append(cab);
+    const inicio = inicioSemanaMadrid(lunes);
+    li.append(el("p", "dev-carta-fecha", `${diaISO(lunes).replace(/^./, (c) => c.toUpperCase())}, 05:00 (en ${faltaTexto(inicio - Date.now())})`));
+    li.append(el("p", "dev-carta-texto", q.texto || "(sin texto)"));
+    const chips = el("div", "dev-chips");
+    ops.forEach((o) => chips.append(el("span", "", String(o))));
+    li.append(chips);
+    avisos.forEach((a) => li.append(el("p", "dev-aviso", "Revisar: " + a)));
+    lista.append(li);
+    lineas.push(`${k === 0 ? "Semana que viene" : "Dentro de " + (k + 1) + " semanas"} (${diaISO(lunes)}): ${q.texto} [${ops.join(" / ")}]${avisos.length ? "  <-- ATENCION: " + avisos.join(", ") : ""}`);
+  });
+  caja.append(lista);
+  return caja;
+}
+
 /* ---------- Pie y acceso ---------- */
 function montarPie() {
   const pie = $("#pie");
@@ -240,8 +293,14 @@ async function cargarServidor(caja, pos) {
 
   // Si el panel se actualizó mientras tanto, esta respuesta ya no vale
   if (!caja.isConnected) return;
-  dev.informe.splice(pos, 0, ...lineas);
-  caja.replaceWith(s.s);
+  const lineasCartas = [];
+  let cartas = null;
+  if (prog && Array.isArray(prog.preguntas)) {
+    const idx = Math.round((Date.parse(semanaSrv) - Date.parse(prog.inicio)) / (7 * DIA_MS));
+    cartas = tarjetasProgramadas(prog, idx, semanaSrv, lineasCartas);
+  }
+  dev.informe.splice(pos, 0, ...lineas, ...lineasCartas);
+  if (cartas) caja.replaceWith(s.s, cartas); else caja.replaceWith(s.s);
 }
 
 /* ---------- Herramientas ---------- */
