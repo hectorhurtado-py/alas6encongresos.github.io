@@ -181,6 +181,35 @@ function svgCara(nombre) {
   return svg;
 }
 
+// La misma cara, dibujada en un lienzo (para la imagen de resultados). lado: múltiplo de 16.
+function pintarCara(ctx, nombre, x, y, lado) {
+  const p = PERSONAS[nombre];
+  const filas = SPRITES[nombre];
+  if (!p || !filas) return false;
+  const k = lado / 16;
+  const paso = (c) => (p.fuera && c !== BASE.K ? mezclaHex(c, "#6c6c84", 0.45) : c);
+  ctx.fillStyle = paso(p.bg);
+  ctx.fillRect(x, y, lado, lado);
+  filas.forEach((fila, j) => [...fila].forEach((ch, i) => {
+    if (ch === ".") return;
+    ctx.fillStyle = paso(BASE[ch] || p[ch]);
+    ctx.fillRect(x + i * k, y + j * k, k, k);
+  }));
+  if (p.fuera) {
+    const rojo = new Set();
+    CRUZ.forEach((f, j) => [...f].forEach((ch, i) => { if (ch === "R") rojo.add(i + "," + j); }));
+    CRUZ.forEach((f, j) => [...f].forEach((ch, i) => {
+      let c = null;
+      if (ch === "R") c = ROJO_CRUZ;
+      else {
+        for (let dy = -1; dy <= 1 && !c; dy++) for (let dx = -1; dx <= 1; dx++) if (rojo.has(i + dx + "," + (j + dy))) { c = BASE.K; break; }
+      }
+      if (c) { ctx.fillStyle = c; ctx.fillRect(x + i * k, y + j * k, k, k); }
+    }));
+  }
+  return true;
+}
+
 function cara(nombre, extra) {
   const s = el("span", "cara" + (extra ? " " + extra : "") + (PERSONAS[nombre] && PERSONAS[nombre].fuera ? " fuera" : ""));
   s.innerHTML = svgCara(nombre);

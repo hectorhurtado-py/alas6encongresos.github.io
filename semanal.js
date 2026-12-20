@@ -385,71 +385,127 @@ function fechaSemana(semana) {
   return isNaN(f) ? "" : f.toLocaleDateString("es-ES", { day: "numeric", month: "long" });
 }
 
+// Letra arcade (la misma de la web). Si no cargan a tiempo, el lienzo usa la letra de reserva.
+const A_TEXTO = '"Arcade Texto", "Courier New", monospace';
+const A_TITULO = '"Arcade Titulo", "Courier New", monospace';
+async function cargarFuentesArcade() {
+  if (!document.fonts || !document.fonts.load) return;
+  const pedir = Promise.all([document.fonts.load(`700 40px ${A_TITULO}`), document.fonts.load(`400 40px ${A_TEXTO}`)]).catch(() => {});
+  await Promise.race([pedir, new Promise((r) => setTimeout(r, 2000))]);
+}
+
+// Cuadro arcade: borde blanco grueso y sombra roja dura
+function cuadroArcade(ctx, x, y, w, h, relleno, borde, grosor, sombra) {
+  if (sombra) { ctx.fillStyle = "#e0375f"; ctx.fillRect(x + sombra, y + sombra, w, h); }
+  ctx.fillStyle = borde;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = relleno;
+  ctx.fillRect(x + grosor, y + grosor, w - 2 * grosor, h - 2 * grosor);
+}
+
+// Cielo de noche con estrellas, luna y ciudad
+function fondoArcade(ctx, W, H) {
+  ctx.fillStyle = "#14123a";
+  ctx.fillRect(0, 0, W, H);
+  let semilla = 7;
+  const azar = () => { semilla = (semilla * 1664525 + 1013904223) % 4294967296; return semilla / 4294967296; };
+  const colores = ["#ffffff", "#ffd84d", "#8fd3ff", "#ff8fbf"];
+  for (let n = 0; n < Math.round(H / 14); n++) {
+    const t = azar() < 0.2 ? 8 : 4;
+    ctx.globalAlpha = 0.25 + azar() * 0.55;
+    ctx.fillStyle = colores[Math.floor(azar() * colores.length)];
+    ctx.fillRect(Math.floor(azar() * (W / 4)) * 4, Math.floor(azar() * (H / 4)) * 4, t, t);
+  }
+  ctx.globalAlpha = 1;
+  // Luna en cuarto creciente, hecha de píxeles
+  const cx = W - 118, cy = 84, r = 40, u = 8;
+  for (let yy = -r; yy < r; yy += u) for (let xx = -r; xx < r; xx += u) {
+    const dentro = (xx + u / 2) ** 2 + (yy + u / 2) ** 2 <= r * r;
+    const corte = (xx + u / 2 - 18) ** 2 + (yy + u / 2 + 10) ** 2 <= (r - 4) ** 2;
+    if (dentro && !corte) { ctx.fillStyle = "#fff3b0"; ctx.fillRect(cx + xx, cy + yy, u, u); }
+  }
+  // Ciudad al fondo
+  const base = H;
+  let x = 0;
+  while (x < W) {
+    const ancho = 40 + Math.floor(azar() * 4) * 16;
+    const alto = 40 + Math.floor(azar() * 6) * 16;
+    ctx.fillStyle = "#1f1c5c";
+    ctx.fillRect(x, base - alto, ancho, alto);
+    ctx.fillStyle = "#ffd84d";
+    for (let wy = base - alto + 12; wy < base - 12; wy += 20) for (let wx = x + 10; wx < x + ancho - 12; wx += 16) {
+      if (azar() < 0.28) { ctx.globalAlpha = 0.85; ctx.fillRect(wx, wy, 8, 8); }
+    }
+    ctx.globalAlpha = 1;
+    x += ancho + 4;
+  }
+}
+
 async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan = []) {
-  await cargarFuentes();
-  const W = 1080, M = 64, DENTRO = 40;
+  await cargarFuentesArcade();
+  const W = 1080, M = 56, SOMBRA = 12, BORDE = 8, DENTRO = 36;
   const personas = miembros.filter((m) => res[m]);
   const medidor = document.createElement("canvas").getContext("2d");
 
-  // Medidas: columna de etiquetas, columnas de personas y alto de cada fila
+  const anchoPanel = W - 2 * M - SOMBRA;
   const anchoCol = 126;
-  const anchoEtiq = W - 2 * M - 2 * DENTRO - personas.length * anchoCol;
-  medidor.font = `500 36px ${FUENTE_TEXTO}`;
-  const etiquetas = pregunta.opciones.map((o) => partirLineas(medidor, o, anchoEtiq - 16));
-  const altoFila = etiquetas.map((l) => Math.max(104, l.length * 44 + 28));
-  medidor.font = `800 70px ${FUENTE_TITULOS}`;
+  const anchoEtiq = anchoPanel - 2 * BORDE - 2 * DENTRO - personas.length * anchoCol;
+  medidor.font = `400 36px ${A_TEXTO}`;
+  const etiquetas = pregunta.opciones.map((o) => partirLineas(medidor, o, anchoEtiq - 12));
+  const altoFila = etiquetas.map((l) => Math.max(108, l.length * 46 + 32));
+  medidor.font = `700 60px ${A_TITULO}`;
   const titulo = partirLineas(medidor, pregunta.texto, W - 2 * M);
-  const altoTitulo = titulo.length * 80;
-  const altoCab = 70;
+  const altoTitulo = titulo.length * 72;
+  const altoCab = 152;
   const altoTabla = altoCab + altoFila.reduce((a, b) => a + b, 0);
-  const notas = [faltan.length ? `Resultado parcial: faltan por votar ${faltan.join(" y ")}` : ausentes.length ? `${ausentes.join(" y ")} no ha participado esta semana` : "Han votado los cinco", "El número son los votos que ha recibido cada uno. El borde marca lo más votado."];
+  const nota = faltan.length ? `Resultado parcial: faltan por votar ${faltan.join(" y ")}` : ausentes.length ? `${ausentes.join(" y ")} no ha participado esta semana` : "Han votado los cinco";
+  medidor.font = `400 44px ${A_TEXTO}`;
+  const lineasTitNota = partirLineas(medidor, nota, W - 2 * M);
+  medidor.font = `400 34px ${A_TEXTO}`;
+  const lineasNota = partirLineas(medidor, "El número son los votos que ha recibido cada uno.", W - 2 * M);
+  const yNotas2 = (lineasTitNota.length - 1) * 50;
 
   const yTitulo = 150;
-  const yCard = yTitulo + altoTitulo + 50;
-  const altoCard = DENTRO * 2 + altoTabla;
-  const yNotas = yCard + altoCard + 56;
-  medidor.font = `500 34px ${FUENTE_TEXTO}`;
-  const lineasNota = partirLineas(medidor, notas[1], W - 2 * M);
-  const H = yNotas + 78 + lineasNota.length * 44 + 190;
+  const yPanel = yTitulo + altoTitulo + 40;
+  const altoPanel = 2 * BORDE + 2 * DENTRO + altoTabla;
+  const yNotas = yPanel + altoPanel + SOMBRA + 64;
+  const yLeyenda = yNotas + yNotas2 + 62 + lineasNota.length * 42;
+  const yPie = yLeyenda + 92;
+  const H = yPie + 40 + 150;
 
   const lienzo = document.createElement("canvas");
   lienzo.width = W;
   lienzo.height = H;
   const ctx = lienzo.getContext("2d");
-  ctx.fillStyle = "#ece8fe";
-  ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "#3b3ff0";
-  ctx.globalAlpha = 0.09;
-  [[W + 80, 200, 330], [-50, H * 0.62, 240], [W * 0.8, H + 10, 190]].forEach(([cx, cy, r]) => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); });
-  ctx.globalAlpha = 1;
+  ctx.imageSmoothingEnabled = false;
+  fondoArcade(ctx, W, H);
 
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
-  ctx.fillStyle = TINTA;
-  ctx.font = `700 34px ${FUENTE_TEXTO}`;
+  ctx.fillStyle = "#ffd84d";
+  ctx.font = `700 32px ${A_TITULO}`;
   espaciado(ctx, 3);
-  ctx.globalAlpha = 0.65;
-  ctx.fillText("PREGUNTA DE LA SEMANA", M, 96);
-  ctx.globalAlpha = 1;
-  espaciado(ctx, -1);
-  ctx.font = `800 70px ${FUENTE_TITULOS}`;
-  titulo.forEach((l, i) => ctx.fillText(l, M, yTitulo + 62 + i * 80));
+  ctx.fillText("PREGUNTA DE LA SEMANA", M, 100);
   espaciado(ctx, 0);
-
-  // Tarjeta blanca con la tabla
   ctx.fillStyle = "#ffffff";
-  rectRedondo(ctx, M, yCard, W - 2 * M, altoCard, 44);
-  ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = TINTA;
-  ctx.stroke();
+  ctx.font = `700 60px ${A_TITULO}`;
+  titulo.forEach((l, i) => ctx.fillText(l, M, yTitulo + 56 + i * 72));
 
-  const x0 = M + DENTRO, y0 = yCard + DENTRO;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `700 29px ${FUENTE_TEXTO}`;
-  ctx.fillStyle = TINTA;
-  personas.forEach((m, j) => ctx.fillText(m, x0 + anchoEtiq + j * anchoCol + anchoCol / 2, y0 + altoCab / 2 - 6));
+  // Panel con la tabla
+  cuadroArcade(ctx, M, yPanel, anchoPanel, altoPanel, "#1f1c5c", "#ffffff", BORDE, SOMBRA);
+  const x0 = M + BORDE + DENTRO, y0 = yPanel + BORDE + DENTRO;
+  const ladoCara = 80;
+  personas.forEach((m, j) => {
+    const cx = x0 + anchoEtiq + j * anchoCol + anchoCol / 2;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(cx - ladoCara / 2 - 4, y0 - 4, ladoCara + 8, ladoCara + 8);
+    pintarCara(ctx, m, cx - ladoCara / 2, y0, ladoCara);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.font = `400 29px ${A_TEXTO}`;
+    ctx.fillStyle = (PERSONAS[m] && PERSONAS[m].acento) || "#ffffff";
+    ctx.fillText(m, cx, y0 + ladoCara + 40);
+  });
 
   const ganan = {};
   let tope = 1;
@@ -459,53 +515,65 @@ async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan =
     if (g.max > tope) tope = g.max;
   });
   let y = y0 + altoCab;
+  const ancho = anchoPanel - 2 * BORDE - 2 * DENTRO;
+  // Línea gruesa bajo los nombres
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x0, y - 8, ancho, 4);
   pregunta.opciones.forEach((o, i) => {
     const h = altoFila[i];
+    if (i > 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+      for (let px = 0; px < ancho; px += 12) ctx.fillRect(x0 + px, y, 4, 4);
+    }
     ctx.textAlign = "left";
-    ctx.font = `500 36px ${FUENTE_TEXTO}`;
-    ctx.fillStyle = TINTA;
+    ctx.textBaseline = "middle";
+    ctx.font = `400 36px ${A_TEXTO}`;
+    ctx.fillStyle = "#ffffff";
     const l = etiquetas[i];
-    l.forEach((t, k) => ctx.fillText(t, x0 + 4, y + h / 2 + (k - (l.length - 1) / 2) * 44));
+    l.forEach((t, k) => ctx.fillText(t, x0 + 4, y + h / 2 + (k - (l.length - 1) / 2) * 46));
     personas.forEach((m, j) => {
       const n = res[m].conteo[o] || 0;
       const cx = x0 + anchoEtiq + j * anchoCol + anchoCol / 2;
       const cy = y + h / 2;
       if (!n) {
-        ctx.fillStyle = "rgba(28, 26, 51, 0.2)";
-        ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#4a4590";
+        ctx.fillRect(cx - 4, cy - 4, 8, 8);
         return;
       }
+      const gana = ganan[m].includes(o);
       const fuerza = 0.25 + 0.75 * n / tope;
-      const lado = 92;
-      ctx.fillStyle = `rgba(59, 63, 240, ${fuerza.toFixed(2)})`;
-      rectRedondo(ctx, cx - lado / 2, cy - lado / 2 + 2, lado, lado - 8, 24);
-      ctx.fill();
-      if (ganan[m].includes(o)) { ctx.lineWidth = 6; ctx.strokeStyle = TINTA; ctx.stroke(); }
-      ctx.fillStyle = fuerza < 0.55 ? TINTA : "#ffffff";
+      const lado = 88;
+      const relleno = gana ? "#ffd84d" : mezclaHex("#3a3590", "#8fd3ff", fuerza);
+      if (gana) cuadroArcade(ctx, cx - lado / 2, cy - lado / 2, lado, lado, relleno, "#ffffff", 6, 6);
+      else { ctx.fillStyle = relleno; ctx.fillRect(cx - lado / 2, cy - lado / 2, lado, lado); }
+      ctx.fillStyle = gana || fuerza >= 0.6 ? "#14123a" : "#ffffff";
       ctx.textAlign = "center";
-      ctx.font = `800 48px ${FUENTE_TITULOS}`;
-      ctx.fillText(String(n), cx, cy - 1);
+      ctx.textBaseline = "middle";
+      ctx.font = `700 46px ${A_TITULO}`;
+      ctx.fillText(String(n), cx, cy + 2);
     });
     y += h;
   });
 
-  // Notas y pie
+  // Notas, leyenda y pie
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillStyle = TINTA;
-  ctx.font = `700 40px ${FUENTE_TEXTO}`;
-  ctx.fillText(notas[0], M, yNotas + 20);
-  ctx.font = `500 34px ${FUENTE_TEXTO}`;
-  ctx.globalAlpha = 0.7;
-  lineasNota.forEach((t, i) => ctx.fillText(t, M, yNotas + 78 + i * 44));
+  ctx.fillStyle = faltan.length ? "#ff8fbf" : "#ffd84d";
+  ctx.font = `400 44px ${A_TEXTO}`;
+  lineasTitNota.forEach((t, i) => ctx.fillText(t, M, yNotas + i * 50));
+  ctx.fillStyle = "#d9d4ff";
+  ctx.font = `400 34px ${A_TEXTO}`;
+  lineasNota.forEach((t, i) => ctx.fillText(t, M, yNotas + yNotas2 + 50 + i * 42));
+  cuadroArcade(ctx, M, yLeyenda - 30, 36, 36, "#ffd84d", "#ffffff", 4, 4);
+  ctx.fillStyle = "#d9d4ff";
+  ctx.fillText("Lo más votado de cada uno", M + 58, yLeyenda);
   if (typeof NOMBRE_GRUPO === "string") {
-    ctx.font = `600 34px ${FUENTE_TEXTO}`;
+    ctx.font = `400 34px ${A_TEXTO}`;
     ctx.textAlign = "center";
-    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = "#8fd3ff";
     const f = fechaSemana(semana);
-    ctx.fillText(f ? `${NOMBRE_GRUPO}  ·  Semana del ${f}` : NOMBRE_GRUPO, W / 2, H - 80);
+    ctx.fillText(f ? `${NOMBRE_GRUPO}  -  Semana del ${f}` : NOMBRE_GRUPO, W / 2, yPie);
   }
-  ctx.globalAlpha = 1;
   return lienzo;
 }
 
