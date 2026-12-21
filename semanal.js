@@ -443,16 +443,22 @@ function fondoArcade(ctx, W, H) {
 
 async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan = []) {
   await cargarFuentesArcade();
-  const W = 1080, M = 56, SOMBRA = 12, BORDE = 8, DENTRO = 36;
+  const W = 1080, M = 40, SOMBRA = 12, BORDE = 8, DENTRO = 28;
   const personas = miembros.filter((m) => res[m]);
   const medidor = document.createElement("canvas").getContext("2d");
 
   const anchoPanel = W - 2 * M - SOMBRA;
-  const anchoCol = 126;
+  const anchoCol = 136;
   const anchoEtiq = anchoPanel - 2 * BORDE - 2 * DENTRO - personas.length * anchoCol;
   medidor.font = `400 36px ${A_TEXTO}`;
   const etiquetas = pregunta.opciones.map((o) => partirLineas(medidor, o, anchoEtiq - 12));
-  const altoFila = etiquetas.map((l) => Math.max(108, l.length * 46 + 32));
+  const votantes = (m, o) => ((res[m] && res[m].votos) || []).filter((v) => v.valor === o).map((v) => v.quien);
+  const LADO_VOTO = 32, ALTO_CASILLA = 64;
+  const altoFila = etiquetas.map((l, i) => {
+    const mas = Math.max(0, ...personas.map((m) => votantes(m, pregunta.opciones[i]).length));
+    const altoCaras = mas > 3 ? 2 * LADO_VOTO + 2 : mas ? LADO_VOTO : 0;
+    return Math.max(mas ? ALTO_CASILLA + 10 + altoCaras + 30 : 108, l.length * 46 + 32);
+  });
   medidor.font = `700 60px ${A_TITULO}`;
   const titulo = partirLineas(medidor, pregunta.texto, W - 2 * M);
   const altoTitulo = titulo.length * 72;
@@ -462,7 +468,7 @@ async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan =
   medidor.font = `400 44px ${A_TEXTO}`;
   const lineasTitNota = partirLineas(medidor, nota, W - 2 * M);
   medidor.font = `400 34px ${A_TEXTO}`;
-  const lineasNota = partirLineas(medidor, "El número son los votos que ha recibido cada uno.", W - 2 * M);
+  const lineasNota = partirLineas(medidor, "El número son los votos que ha recibido cada uno, y debajo van las caras de quienes se los han dado.", W - 2 * M);
   const yNotas2 = (lineasTitNota.length - 1) * 50;
 
   const yTitulo = 150;
@@ -542,15 +548,29 @@ async function imagenGrafico(res, pregunta, miembros, ausentes, semana, faltan =
       }
       const gana = ganan[m].includes(o);
       const fuerza = 0.25 + 0.75 * n / tope;
-      const lado = 88;
+      const quienes = votantes(m, o);
+      const masFila = Math.max(0, ...personas.map((p) => votantes(p, o).length));
+      const bloque = ALTO_CASILLA + 10 + (masFila > 3 ? 2 * LADO_VOTO + 2 : LADO_VOTO);
+      const arriba = y + (h - bloque) / 2;
+      const lado = ALTO_CASILLA, ccy = arriba + lado / 2;
       const relleno = gana ? "#ffd84d" : mezclaHex("#3a3590", "#8fd3ff", fuerza);
-      if (gana) cuadroArcade(ctx, cx - lado / 2, cy - lado / 2, lado, lado, relleno, "#ffffff", 6, 6);
-      else { ctx.fillStyle = relleno; ctx.fillRect(cx - lado / 2, cy - lado / 2, lado, lado); }
+      if (gana) cuadroArcade(ctx, cx - lado / 2, arriba, lado, lado, relleno, "#ffffff", 6, 6);
+      else { ctx.fillStyle = relleno; ctx.fillRect(cx - lado / 2, arriba, lado, lado); }
       ctx.fillStyle = gana || fuerza >= 0.6 ? "#14123a" : "#ffffff";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.font = `700 46px ${A_TITULO}`;
-      ctx.fillText(String(n), cx, cy + 2);
+      ctx.font = `700 40px ${A_TITULO}`;
+      ctx.fillText(String(n), cx, ccy + 2);
+      // Las caras de quienes han votado esto, justo debajo
+      const hueco = 2;
+      // Hasta 3 en una fila; con 4, dos filas de dos para que no se toquen con las de la columna de al lado
+      const porFila = quienes.length > 3 ? 2 : quienes.length;
+      quienes.forEach((q, k) => {
+        const fila = Math.floor(k / porFila), col = k % porFila;
+        const enFila = Math.min(porFila, quienes.length - fila * porFila);
+        const ancho = enFila * LADO_VOTO + (enFila - 1) * hueco;
+        pintarCara(ctx, q, cx - ancho / 2 + col * (LADO_VOTO + hueco), arriba + lado + 10 + fila * (LADO_VOTO + hueco), LADO_VOTO);
+      });
     });
     y += h;
   });
