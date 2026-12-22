@@ -449,3 +449,13 @@ vigilar("#pregunta", { childList: true }, (lista) => {
   });
   if (habiaForm && hayGrafico) Sonido.tocar("revelar");
 });
+
+// Pregunta de desarrollo: se destapan las respuestas
+vigilar("#desarrollo", { childList: true }, (lista) => {
+  let habiaForm = false, hayCitas = false;
+  lista.forEach((r) => {
+    r.removedNodes.forEach((n) => { if (n.nodeType === 1 && (n.matches(".sm-espera, .sm-form") || n.querySelector(".sm-espera, .sm-form"))) habiaForm = true; });
+    r.addedNodes.forEach((n) => { if (n.nodeType === 1 && (n.matches(".ds-citas") || n.querySelector(".ds-citas"))) hayCitas = true; });
+  });
+  if (habiaForm && hayCitas) Sonido.tocar("revelar");
+});

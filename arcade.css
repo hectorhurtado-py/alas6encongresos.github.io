@@ -363,6 +363,42 @@ main #frases > h2 { margin-top: .25rem; }
   body::before { background-size: 56px 56px, 360px 96px, 256px 256px, auto; }
 }
 
+
+/* ---------- Pregunta de desarrollo ---------- */
+#desarrollo { padding-bottom: 4rem; }
+#desarrollo .burbuja.grande.sm-pregunta { margin: .5rem 0 1.25rem; background: #1f1c5c; border-color: #ffd84d; }
+
+.ds-area {
+  display: block; width: 100%; min-height: 11rem; resize: vertical; box-sizing: border-box;
+  padding: .8rem .9rem; font: 400 1.3rem/1.25 var(--titulos); color: #fff; background: #14123a;
+  border: 4px solid #fff; box-shadow: 4px 4px 0 #e0375f; caret-color: #ffd84d;
+}
+.ds-area::placeholder { color: #8e89c9; }
+.ds-area:focus { outline: none; border-color: #ffd84d; box-shadow: 4px 4px 0 #fff; }
+.ds-contador { margin: 0; font-weight: 700; color: #bfe6ff; }
+.ds-contador.lleno { color: #ff8fbf; }
+.ds-form .sm-pie { margin-top: .6rem; }
+
+.ds-mia { margin: 0 0 1rem; padding: .7rem .9rem; background: #14123a; border: 3px dashed #8fd3ff; }
+.ds-mia small { display: block; margin-bottom: .25rem; color: #8fd3ff; }
+.ds-mia p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #fff; font-size: 1.15rem; line-height: 1.25; }
+
+.ds-citas { display: grid; gap: 1.1rem; margin-top: .5rem; }
+.ds-cita {
+  position: relative; padding: 1rem 1.1rem 1rem; background: #1f1c5c; color: #fff;
+  border: 4px solid #fff; box-shadow: 6px 6px 0 #e0375f;
+}
+.ds-comillas { display: block; width: 3.4rem; height: auto; margin: 0 0 .55rem; }
+.ds-texto { margin: 0 0 1rem; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 1.4rem/1.22 var(--titulos); color: #fff; }
+.ds-cita-pie { display: flex; align-items: center; justify-content: space-between; gap: .8rem; flex-wrap: wrap; }
+.ds-quien { display: flex; align-items: center; gap: .6rem; font: 400 1.6rem/1 var(--titulos); }
+.ds-quien b { font-weight: 400; }
+.ds-quien .cara { width: 3rem; flex: none; border: 3px solid #fff; background: #14123a; }
+.ds-c0 .ds-quien b { color: #a98bff; } .ds-c1 .ds-quien b { color: #ff8fbf; } .ds-c2 .ds-quien b { color: #e8e8f0; } .ds-c3 .ds-quien b { color: #8fd3ff; }
+.ds-bajar { font-size: 1rem; padding: .45rem .8rem; }
+.sm-prev .ds-citas { margin-bottom: 1rem; }
+@media (min-width: 48rem) { .ds-citas { grid-template-columns: 1fr 1fr; align-items: start; } }
+
 /* ---------- Sin movimiento ---------- */
 @media (prefers-reduced-motion: reduce) {
   body::after, .bo-flecha { animation: none; }
