@@ -10,7 +10,10 @@ const horaMadrid = new Intl.DateTimeFormat("es-ES", { timeZone: "Europe/Madrid",
 const diaISO = (iso) => fmtDiaISO.format(new Date(iso + "T00:00:00Z"));
 const sumarDias = (iso, n) => new Date(Date.parse(iso) + n * DIA_MS).toISOString().slice(0, 10);
 
-const dev = { panel: null, boton: null, form: null, informe: [] };
+const dev = { panel: null, boton: null, form: null, informe: {}, vista: "semanal" };
+// El informe se guarda por bloques para que cada parte (algunas llegan del servidor más tarde) quede en su sitio
+const ORDEN_INFORME = ["cab", "recap", "semanal", "desarrollo", "web", "disp"];
+const textoInforme = () => ORDEN_INFORME.flatMap((k) => dev.informe[k] || []).join("\n");
 
 function lunesActualLocal() {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23" }).formatToParts(new Date()).map((x) => [x.type, x.value]));
@@ -39,7 +42,7 @@ function inicioSemanaMadrid(fecha) {
 // Tarjetas con lo que hay programado, en orden: la primera es la semana que viene
 function tarjetasProgramadas(prog, idxActual, semanaSrv, lineas, programado) {
   const caja = el("section", "dev-sec");
-  caja.append(el("h3", "", "Próximas preguntas"));
+  caja.append(el("h3", "", "Próximas preguntas de la semana"));
   lineas.push("", "PROXIMAS PREGUNTAS");
   const futuras = prog.preguntas.slice(idxActual + 1);
   if (!futuras.length) {
@@ -153,7 +156,7 @@ function abrirPanel() {
   dev.panel.scrollIntoView({ block: "nearest", behavior: quieto ? "auto" : "smooth" });
 }
 
-function seccion(titulo, destino = dev.informe) {
+function seccion(titulo, destino) {
   const s = el("section", "dev-sec");
   s.append(el("h3", "", titulo));
   const dl = el("dl");
@@ -182,20 +185,23 @@ function botones(lista) {
   return fila;
 }
 
+const VISTAS = [["semanal", "Semanal"], ["desarrollo", "Desarrollo"], ["recap", "Recap"], ["sistema", "Sistema"]];
+
 function pintarPanel() {
-  dev.informe = [`Informe de desarrollador, ${fmtMadrid.format(new Date())} (hora de Madrid)`];
+  dev.informe = { cab: [`Informe de desarrollador, ${fmtMadrid.format(new Date())} (hora de Madrid)`], recap: [], semanal: [], desarrollo: [], web: [], disp: [] };
   const raiz = dev.panel;
-  const partes = [];
+  const guardada = memoria.leer("dev_vista");
+  if (VISTAS.some(([id]) => id === guardada)) dev.vista = guardada;
+  const vistas = Object.fromEntries(VISTAS.map(([id]) => [id, el("div", "dev-vista")]));
 
   // Recap
-  const r = seccion("Recap");
+  const r = seccion("Recap", dev.informe.recap);
   const bloqueadoParaTodos = Date.now() < desbloqueo;
   r.fila("Se desbloquea", fmtMadrid.format(new Date(desbloqueo)) + " (Madrid)");
   r.fila("Para los demás", bloqueadoParaTodos ? `Bloqueado, faltan ${faltaTexto(desbloqueo - Date.now())}` : "Desbloqueado");
   r.fila("Para ti ahora", devActivo() ? "Desbloqueado por el modo desarrollador" : bloqueadoParaTodos ? "Bloqueado (vista normal)" : "Desbloqueado");
   r.fila("Código del recap", typeof RECAP_CODIGO === "string" ? `${RECAP_CODIGO} (${leerLocal("recap_ok") === "1" ? "ya introducido en este móvil" : "aún no introducido aquí"})` : "desactivado");
   r.fila("Diapositivas", RECAP.length);
-  const posServidor = dev.informe.length;
   r.s.append(botones([
     ["Abrir recap", () => { abrirRecap(); }],
     [memoria.leer("dev_normal") === "1" ? "Volver al modo desarrollador" : "Ver el bloqueo como los demás", () => {
@@ -204,22 +210,24 @@ function pintarPanel() {
       pintarPanel();
     }],
   ]));
-  partes.push(r.s);
+  vistas.recap.append(r.s);
 
-  // Servidor y preguntas (asíncrono)
+  // Pregunta semanal y pregunta de desarrollo (llegan del servidor)
   const sv = el("section", "dev-sec");
   sv.append(el("h3", "", "Pregunta semanal"), el("p", "dev-cargando", "Cargando"));
-  partes.push(sv);
+  vistas.semanal.append(sv);
+  const ds = el("section", "dev-sec");
+  ds.append(el("h3", "", "Pregunta de desarrollo"), el("p", "dev-cargando", "Cargando"));
+  vistas.desarrollo.append(ds);
 
-  // Web
-  const w = seccion("Web");
+  // Web y dispositivo
+  const w = seccion("Web", dev.informe.web);
   w.fila("Versión de caché", typeof V === "string" ? "v" + V : "desconocida");
   w.fila("Frases", `${FRASES.length} (${FRASES.filter((f) => f.enJuego !== false).length} en el juego)`);
   w.fila("Maldiciones", MALDICIONES.length);
-  partes.push(w.s);
+  vistas.sistema.append(w.s);
 
-  // Dispositivo
-  const d = seccion("Este dispositivo");
+  const d = seccion("Este dispositivo", dev.informe.disp);
   d.fila("Pantalla", `${innerWidth} x ${innerHeight} px, densidad ${devicePixelRatio}`);
   d.fila("Movimiento reducido", quieto ? "sí" : "no");
   d.fila("Zona horaria", Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -227,10 +235,38 @@ function pintarPanel() {
   d.fila("Hora en Madrid", fmtMadrid.format(new Date()));
   d.fila("Navegador", navigator.userAgent.slice(0, 110));
   d.fila("Guardado en el móvil", `soy ${memoria.leer("semanal_quien") || "nadie"}`);
-  partes.push(d.s);
+  vistas.sistema.append(d.s);
 
-  // Herramientas
-  const h = el("section", "dev-sec");
+  // Navegación por secciones
+  const nav = el("div", "dev-tabs");
+  nav.setAttribute("role", "tablist");
+  nav.setAttribute("aria-label", "Secciones del modo desarrollador");
+  const pestanas = {};
+  const mostrarVista = (id) => {
+    dev.vista = id;
+    memoria.guardar("dev_vista", id);
+    VISTAS.forEach(([k]) => {
+      vistas[k].hidden = k !== id;
+      pestanas[k].setAttribute("aria-selected", k === id ? "true" : "false");
+      pestanas[k].tabIndex = k === id ? 0 : -1;
+    });
+  };
+  VISTAS.forEach(([id, texto]) => {
+    const b = el("button", "dev-tab", texto);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.onclick = () => mostrarVista(id);
+    b.onkeydown = (e) => {
+      const i = VISTAS.findIndex(([k]) => k === id);
+      const j = e.key === "ArrowRight" ? (i + 1) % VISTAS.length : e.key === "ArrowLeft" ? (i + VISTAS.length - 1) % VISTAS.length : -1;
+      if (j >= 0) { e.preventDefault(); mostrarVista(VISTAS[j][0]); pestanas[VISTAS[j][0]].focus(); }
+    };
+    pestanas[id] = b;
+    nav.append(b);
+  });
+
+  // Herramientas (siempre a la vista, debajo de las secciones)
+  const h = el("section", "dev-sec dev-herr");
   h.append(el("h3", "", "Herramientas"));
   h.append(botones([
     ["Actualizar", () => pintarPanel()],
@@ -239,13 +275,14 @@ function pintarPanel() {
     ["Borrar mis datos locales", (b) => borrarLocales(b)],
     ["Salir del modo desarrollador", () => salirDev()],
   ]));
-  partes.push(h);
 
-  raiz.replaceChildren(...partes);
-  cargarServidor(sv, posServidor);
+  raiz.replaceChildren(nav, ...VISTAS.map(([id]) => vistas[id]), h);
+  mostrarVista(dev.vista);
+  cargarServidor(sv);
+  cargarDesarrolloDev(ds);
 }
 
-async function cargarServidor(caja, pos) {
+async function cargarServidor(caja) {
   const lineas = [];
   const s = seccion("Pregunta semanal", lineas);
   let semanaSrv = null, srv = null, ms = null;
@@ -309,8 +346,88 @@ async function cargarServidor(caja, pos) {
     cartas = tarjetasProgramadas(prog, idx, semanaSrv, lineasCartas, srv ? srv.programado : null);
   }
   if (srv && srv.pregunta) s.s.append(herramientasSemana(srv, prog));
-  dev.informe.splice(pos, 0, ...lineas, ...lineasCartas);
+  dev.informe.semanal = [...lineas, ...lineasCartas];
   if (cartas) caja.replaceWith(s.s, cartas); else caja.replaceWith(s.s);
+}
+
+/* ---------- Pregunta de desarrollo ---------- */
+// Una fila por persona con su botón para bajar la tarjeta. Solo pueden bajarse las respuestas que existen.
+function listaDescargas(miembros, respuestas, pregunta, semana, soloContestadas) {
+  const lista = el("ul", "dev-descargas");
+  miembros.filter((m) => !soloContestadas || respuestas.some((x) => x.quien === m)).forEach((m) => {
+    const resp = respuestas.find((x) => x.quien === m);
+    const li = el("li", "dev-descarga" + (resp ? "" : " falta"));
+    const quien = el("span", "dev-desc-quien");
+    quien.append(cara(m, "mini"), el("b", "", m));
+    const estado = el("small", "", resp ? `${[...resp.texto].length} letras` : "No ha contestado");
+    const b = el("button", "dev-boton", "Descargar tarjeta");
+    b.type = "button";
+    b.disabled = !resp;
+    if (resp) b.onclick = () => descargarCita(b, resp, pregunta, semana);
+    li.append(quien, estado, b);
+    lista.append(li);
+  });
+  return lista;
+}
+
+async function cargarDesarrolloDev(caja) {
+  const lineas = [];
+  const s = seccion("Pregunta de desarrollo", lineas);
+  let pub = null, adm = null, errAdm = "", prog = null, ms = null;
+  const t0 = performance.now();
+  try {
+    const r = await llamar("/api/desarrollo");
+    ms = Math.round(performance.now() - t0);
+    if (r.ok && r.cuerpo && r.cuerpo.miembros) pub = r.cuerpo;
+  } catch (e) { /* sin respuesta */ }
+  try {
+    const r = await llamarDev("/api/dev/desarrollo", {});
+    if (r.ok && r.cuerpo && r.cuerpo.miembros) adm = r.cuerpo;
+    else errAdm = (r.cuerpo && ERRORES_DEV[r.cuerpo.error]) || "El servidor no ha entregado las respuestas";
+  } catch (e) { errAdm = "Sin conexión con el servidor"; }
+  try {
+    const r = await fetch("desarrollo.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) prog = await r.json();
+  } catch (e) { /* sin archivo */ }
+
+  s.fila("Servidor", pub ? `responde en ${ms} ms` : "no responde", !pub);
+  s.fila("Archivo de preguntas", prog && Array.isArray(prog.preguntas) ? `${prog.preguntas.length} ${prog.preguntas.length === 1 ? "pregunta" : "preguntas"}` : "no se ha podido leer desarrollo.json", !prog);
+  if (pub) {
+    s.fila("Semana", diaISO(pub.semana).replace(/^./, (c) => c.toUpperCase()));
+    s.fila("Pregunta", pub.pregunta ? pub.pregunta.texto : "ninguna", !pub.pregunta);
+    s.fila("Han contestado", `${pub.respondieron.length} de ${pub.miembros.length}${pub.respondieron.length ? " (" + pub.respondieron.join(", ") + ")" : ""}`);
+    const faltan = pub.miembros.filter((m) => !pub.respondieron.includes(m) && !pub.opcionales.includes(m));
+    if (faltan.length && faltan.length < pub.miembros.length) s.fila("Faltan", faltan.join(", "));
+    if (pub.opcionales.length) s.fila("Opcionales", pub.opcionales.join(", "));
+    s.fila("Respuestas para el grupo", pub.revelado ? "ya destapadas" : "ocultas hasta que contesten todos");
+    s.fila("La semana cierra", textoCierre(pub.cierre) + ` (dentro de ${faltaTexto(pub.cierre - Date.now())})`);
+    s.fila("Semana pasada", pub.anterior ? `contestaron ${pub.anterior.respondieron.length} de ${pub.miembros.length}` : "sin datos");
+  }
+  if (prog && Array.isArray(prog.preguntas) && pub) {
+    const idx = Math.round((Date.parse(pub.semana) - Date.parse(prog.inicio)) / (7 * DIA_MS));
+    const siguiente = prog.preguntas[idx + 1];
+    s.fila(`Siguiente (${diaISO(sumarDias(pub.semana, 7))}, 05:00)`, siguiente ? siguiente.texto : "SIN PROGRAMAR: hay que añadirla a desarrollo.json", !siguiente);
+    s.fila("Quedan por usar", Math.max(0, prog.preguntas.length - idx - 1));
+  }
+
+  if (!caja.isConnected) return;
+
+  // Descargas: lo primero que se ve en esta sección
+  const d = el("section", "dev-sec dev-bajadas");
+  d.append(el("h3", "", "Descargar respuestas"));
+  if (adm && adm.pregunta) {
+    d.append(el("p", "dev-ayuda", `Una tarjeta por persona con su texto. ${adm.respondieron.length ? "Valen las respuestas que ya existen, aunque falten por contestar" : "Todavía no ha contestado nadie"}`));
+    d.append(listaDescargas(adm.miembros, adm.respuestas, adm.pregunta.texto, adm.semana));
+    lineas.push(`Descargas: ${adm.respondieron.length} respuestas disponibles`);
+  } else {
+    d.append(el("p", "dev-aviso", adm ? "Esta semana todavía no hay pregunta de desarrollo" : errAdm || "No se han podido pedir las respuestas"));
+  }
+  if (pub && pub.anterior && pub.anterior.respuestas.length) {
+    d.append(el("h4", "dev-subtitulo", `Semana anterior (${diaCorto.format(new Date(pub.anterior.semana + "T00:00:00Z"))})`));
+    d.append(listaDescargas(pub.miembros, pub.anterior.respuestas, pub.anterior.pregunta.texto, pub.anterior.semana, true));
+  }
+  dev.informe.desarrollo = lineas;
+  caja.replaceWith(d, s.s);
 }
 
 /* ---------- Herramientas de la pregunta semanal ---------- */
@@ -427,7 +544,7 @@ async function descargarParcial(boton, estado) {
 
 /* ---------- Herramientas ---------- */
 async function copiarInforme(boton) {
-  const texto = dev.informe.join("\n");
+  const texto = textoInforme();
   let ok = false;
   try { await navigator.clipboard.writeText(texto); ok = true; } catch (e) {
     const a = el("textarea");

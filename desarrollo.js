@@ -91,6 +91,13 @@ function pintarDesarrollo() {
     partes.push(c);
   } else {
     partes.push(el("p", "burbuja grande sm-pregunta", d.pregunta.texto));
+    // Atajo del modo desarrollador: las tarjetas se bajan desde su panel, aunque falte gente por contestar
+    if (devActivo() && typeof abrirPanel === "function") {
+      const atajo = el("button", "boton ds-atajo", "Descargar respuestas (modo desarrollador)");
+      atajo.type = "button";
+      atajo.onclick = () => { memoria.guardar("dev_vista", "desarrollo"); abrirPanel(); };
+      partes.push(atajo);
+    }
     if (d.revelado) {
       partes.push(el("p", "sm-sub", textoContestaron(d)));
       partes.push(listaCitas(d.respuestas, d.pregunta.texto, d.semana));
@@ -120,7 +127,7 @@ function formularioDesarrollo(d, yo) {
       const b = el("button", "sm-opcion sm-persona");
       b.type = "button";
       b.append(cara(m), el("span", "sm-nom", m));
-      if (d.respondieron.includes(m)) b.append(el("small", "", "ya contestó"));
+      if (d.respondieron.includes(m)) b.append(el("small", "", "listo"));
       b.onclick = () => {
         memoria.guardar("semanal_quien", m);
         if (typeof sem !== "undefined") { sem.quien = m; sem.elegidos = {}; }
